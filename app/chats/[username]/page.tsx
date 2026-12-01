@@ -4,8 +4,8 @@ import { prisma } from '@/lib/prisma';
 import { Metadata } from 'next';
 import React, { Suspense } from 'react'
 
-export async function generateMetadata({ params }: { params: { username: string } }): Promise<Metadata> {
-  const usernameOrGroupId = params.username;
+export async function generateMetadata({ params }: { params: Promise<{ username: string }> }): Promise<Metadata> {
+  const { username: usernameOrGroupId } = await params;
 
   const groupChat = await prisma.groupChat.findFirst({
     where: { id: usernameOrGroupId },
@@ -25,8 +25,8 @@ export async function generateMetadata({ params }: { params: { username: string 
   };
 }
 
-const page = ({params}: {params: {username: string}}) => {
-    const username = params.username
+const page = async ({ params }: { params: Promise<{ username: string }> }) => {
+  const { username } = await params;
   return (
     <Suspense fallback={<MessageSkeleton />}>
       <ChatContainer username={username}/>

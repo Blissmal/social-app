@@ -1,100 +1,126 @@
-import { getServerUser } from '@/lib/auth'
-import React from 'react'
-import { getUserById } from '@/actions/user.action'
-import Link from 'next/link'
-import { LinkIcon, MapPinIcon } from 'lucide-react'
-import { Card, CardContent, CardHeader, CardTitle } from '../ui/card'
-import { Avatar, AvatarImage } from '../ui/avatar'
-import { Separator } from '../ui/separator'
-import { Button } from '../ui/button'
+import { getServerUser } from "@/lib/auth";
+import React from "react";
+import { getUserById } from "@/actions/user.action";
+import Link from "next/link";
+import { LinkIcon, MapPinIcon } from "@heroicons/react/24/outline";
+import { Card } from "@astryxdesign/core/Card";
+import { Avatar } from "@astryxdesign/core/Avatar";
+import { Divider } from "@astryxdesign/core/Divider";
+import { Button } from "@astryxdesign/core/Button";
+import { Icon } from "@astryxdesign/core/Icon";
+import { VStack, HStack } from "@astryxdesign/core/Layout";
+import { Heading, Text } from "@astryxdesign/core/Text";
 
 export const Sidebar = async () => {
-    const authUser = await getServerUser()
-    if (!authUser) return <UnAuthenticatedSidebar />;
+  const authUser = await getServerUser();
+  if (!authUser) return <UnAuthenticatedSidebar />;
 
-    const user = await getUserById(authUser.id)
-    if (!user) return null;
+  const user = await getUserById(authUser.id);
+  if (!user) return null;
+
   return (
-    <div className='sticky top-20'>
-      <Card>
-        <CardContent className="pt-6">
-          <div className="flex flex-col items-center text-center">
-            <Link
-              href={`/profile/${user.username}`}
-              className="flex flex-col items-center justify-center"
-            >
-              <Avatar className="w-20 h-20 border-2 ">
-                <AvatarImage src={user.image || "/avatar.png"} />
-              </Avatar>
+    <Card variant="default" padding={5}>
+      <VStack gap={4} align="center">
+        <Link href={`/profile/${user.username}`}>
+          <VStack gap={2} align="center">
+            <Avatar
+              name={user.name ?? user.username}
+              src={user.image ?? undefined}
+              size="lg"
+            />
+            <VStack gap={0} align="center">
+              <Heading level={3}>{user.name ?? user.username}</Heading>
+              <Text color="secondary" size="sm">
+                @{user.username}
+              </Text>
+            </VStack>
+          </VStack>
+        </Link>
 
-              <div className="mt-4 space-y-1">
-                <h3 className="font-semibold">{user.name}</h3>
-                <p className="text-sm text-muted-foreground">{user.username}</p>
-              </div>
-            </Link>
+        {user.bio && (
+          <Text color="secondary" size="sm" justify="center">
+            {user.bio}
+          </Text>
+        )}
 
-            {user.bio && <p className="mt-3 text-sm text-muted-foreground">{user.bio}</p>}
+        <Divider />
 
-            <div className="w-full">
-              <Separator className="my-4" />
-              <div className="flex justify-between">
-                <div>
-                  <p className="font-medium">{user._count.following}</p>
-                  <p className="text-xs text-muted-foreground">Following</p>
-                </div>
-                <Separator orientation="vertical" />
-                <div>
-                  <p className="font-medium">{user._count.followers}</p>
-                  <p className="text-xs text-muted-foreground">Followers</p>
-                </div>
-              </div>
-              <Separator className="my-4" />
-            </div>
+        <HStack justify="around" align="center" style={{ width: "100%" }}>
+          <VStack gap={0} align="center">
+            <Text weight="semibold">{user._count.following}</Text>
+            <Text color="secondary" size="2xs">
+              Following
+            </Text>
+          </VStack>
+          <Divider orientation="vertical" />
+          <VStack gap={0} align="center">
+            <Text weight="semibold">{user._count.followers}</Text>
+            <Text color="secondary" size="2xs">
+              Followers
+            </Text>
+          </VStack>
+        </HStack>
 
-            <div className="w-full space-y-2 text-sm">
-              <div className="flex items-center text-muted-foreground">
-                <MapPinIcon className="w-4 h-4 mr-2" />
-                {user.location || "No location"}
-              </div>
-              <div className="flex items-center text-muted-foreground">
-                <LinkIcon className="w-4 h-4 mr-2 shrink-0" />
-                {user.website ? (
-                  <a href={
-                    user.website.startsWith("http") ? user.website : `https://${user.website}`
-                  } className="hover:underline truncate" target="_blank">
-                    {user.website}
-                  </a>
-                ) : (
-                  "No website"
-                )}
-              </div>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
-    </div>
-  )
-}
+        <Divider />
 
-export default Sidebar
+        <VStack gap={2} style={{ width: "100%" }}>
+          <HStack gap={2} align="center">
+            <Icon icon={MapPinIcon} size="sm" />
+            <Text color="secondary" size="sm">
+              {user.location || "No location"}
+            </Text>
+          </HStack>
+          <HStack gap={2} align="center">
+            <Icon icon={LinkIcon} size="sm" />
+            {user.website ? (
+              <a
+                href={
+                  user.website.startsWith("http")
+                    ? user.website
+                    : `https://${user.website}`
+                }
+                target="_blank"
+                rel="noreferrer"
+              >
+                <Text color="accent" size="sm">
+                  {user.website}
+                </Text>
+              </a>
+            ) : (
+              <Text color="secondary" size="sm">
+                No website
+              </Text>
+            )}
+          </HStack>
+        </VStack>
+      </VStack>
+    </Card>
+  );
+};
+
+export default Sidebar;
 
 const UnAuthenticatedSidebar = () => (
-    <div className="sticky top-20">
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-center text-xl font-semibold">Welcome Back!</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <p className="text-center text-muted-foreground mb-4">
-            Login to access your profile and connect with others.
-          </p>
-          <Button className="w-full" variant="outline" asChild>
-            <Link href="/sign-in">Login</Link>
-          </Button>
-          <Button className="w-full mt-2" variant="default" asChild>
-            <Link href="/sign-up">Sign Up</Link>
-          </Button>
-        </CardContent>
-      </Card>
-    </div>
-  );
+  <Card variant="default" padding={5}>
+    <VStack gap={3} align="center">
+      <Heading level={3}>Welcome Back!</Heading>
+      <Text color="secondary" size="sm" justify="center">
+        Login to access your profile and connect with others.
+      </Text>
+      <Button
+        label="Login"
+        href="/sign-in"
+        as={Link}
+        variant="secondary"
+        width="100%"
+      />
+      <Button
+        label="Sign Up"
+        href="/sign-up"
+        as={Link}
+        variant="primary"
+        width="100%"
+      />
+    </VStack>
+  </Card>
+);

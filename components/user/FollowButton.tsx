@@ -1,22 +1,21 @@
 "use client";
 
 import { useState } from "react";
-import { Button } from "../ui/button";
-import { Loader2Icon } from "lucide-react";
-import toast from "react-hot-toast";
+import { Button } from "@astryxdesign/core/Button";
+import { useToast } from "@astryxdesign/core/Toast";
 import { toggleFollow } from "@/actions/user.action";
 
 function FollowButton({ userId }: { userId: string }) {
+  const showToast = useToast();
   const [isLoading, setIsLoading] = useState(false);
 
   const handleFollow = async () => {
     setIsLoading(true);
-
     try {
       await toggleFollow(userId);
-      toast.success("User followed successfully");
-    } catch (error) {
-      toast.error("Error following user");
+      showToast({ body: "User followed successfully", uniqueID: "follow-ok" });
+    } catch {
+      showToast({ body: "Error following user", uniqueID: "follow-err" });
     } finally {
       setIsLoading(false);
     }
@@ -24,14 +23,13 @@ function FollowButton({ userId }: { userId: string }) {
 
   return (
     <Button
-      size={"sm"}
-      variant={"secondary"}
+      label={isLoading ? "Following..." : "Follow"}
+      size="sm"
+      variant="secondary"
+      isLoading={isLoading}
       onClick={handleFollow}
-      disabled={isLoading}
-      className="w-20"
-    >
-      {isLoading ? <Loader2Icon className="size-4 animate-spin" /> : "Follow"}
-    </Button>
+    />
   );
 }
+
 export default FollowButton;

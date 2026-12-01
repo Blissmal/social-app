@@ -2,16 +2,20 @@
 
 import { useSession } from "@/lib/auth-client";
 import { useState } from "react";
-import { ImageIcon, Loader2Icon, SendIcon } from "lucide-react";
+import { PhotoIcon, PaperAirplaneIcon } from "@heroicons/react/24/outline";
 import { createPost } from "@/actions/post.action";
-import toast from "react-hot-toast";
-import { Card, CardContent } from "../ui/card";
-import { Avatar, AvatarImage } from "../ui/avatar";
-import { Textarea } from "../ui/textarea";
-import { Button } from "../ui/button";
+import { useToast } from "@astryxdesign/core/Toast";
+import { Card } from "@astryxdesign/core/Card";
+import { Avatar } from "@astryxdesign/core/Avatar";
+import { TextArea } from "@astryxdesign/core/TextArea";
+import { Button } from "@astryxdesign/core/Button";
+import { Icon } from "@astryxdesign/core/Icon";
+import { Divider } from "@astryxdesign/core/Divider";
+import { VStack, HStack, StackItem } from "@astryxdesign/core/Layout";
 import ImageUpload from "../h-utils/ImageUpload";
 
 function CreatePost() {
+  const showToast = useToast();
   const { data: session } = useSession();
   const user = session?.user;
   const [content, setContent] = useState("");
@@ -26,86 +30,77 @@ function CreatePost() {
     try {
       const result = await createPost(content, imageUrl);
       if (result?.success) {
-        // reset the form
         setContent("");
         setImageUrl("");
         setShowImageUpload(false);
-
-        toast.success("Post created successfully");
+        showToast({ body: "Post created successfully", uniqueID: "post-ok" });
       }
-    } catch (error) {
-      console.error("Failed to create post:", error);
-      toast.error("Failed to create post");
+    } catch {
+      showToast({ body: "Failed to create post", uniqueID: "post-err" });
     } finally {
       setIsPosting(false);
     }
   };
 
   return (
-    <Card className="mb-6">
-      <CardContent className="pt-6">
-        <div className="space-y-4">
-          <div className="flex space-x-4">
-            <Avatar className="w-10 h-10">
-              <AvatarImage src={user?.image || "/avatar.png"} />
-            </Avatar>
-            <Textarea
+    <Card variant="default" padding={5}>
+      <VStack gap={4}>
+        <HStack gap={3} align="start">
+          <Avatar
+            name={user?.name ?? "User"}
+            src={user?.image ?? undefined}
+            size="md"
+          />
+          <StackItem size="fill">
+            <TextArea
+              label="Create a post"
+              isLabelHidden
               placeholder="What's on your mind?"
-              className="min-h-[100px] resize-none border-none focus-visible:ring-0 p-0 text-base"
               value={content}
-              onChange={(e) => setContent(e.target.value)}
-              disabled={isPosting}
+              onChange={setContent}
+              isDisabled={isPosting}
+              rows={3}
             />
-          </div>
+          </StackItem>
+        </HStack>
 
-          {(showImageUpload || imageUrl) && (
-            <div className="border rounded-lg p-4">
-              <ImageUpload
-                endpoint="postImage"
-                value={imageUrl}
-                onChange={(url) => {
-                  setImageUrl(url);
-                  if (!url) setShowImageUpload(false);
-                }}
-              />
-            </div>
-          )}
+        {(showImageUpload || imageUrl) && (
+          <Card variant="muted" padding={3}>
+            <ImageUpload
+              endpoint="postImage"
+              value={imageUrl}
+              onChange={(url) => {
+                setImageUrl(url);
+                if (!url) setShowImageUpload(false);
+              }}
+            />
+          </Card>
+        )}
 
-          <div className="flex items-center justify-between border-t pt-4">
-            <div className="flex space-x-2">
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                className="text-muted-foreground hover:text-primary"
-                onClick={() => setShowImageUpload(!showImageUpload)}
-                disabled={isPosting}
-              >
-                <ImageIcon className="size-4 mr-2" />
-                Photo
-              </Button>
-            </div>
-            <Button
-              className="flex items-center"
-              onClick={handleSubmit}
-              disabled={(!content.trim() && !imageUrl) || isPosting}
-            >
-              {isPosting ? (
-                <>
-                  <Loader2Icon className="size-4 mr-2 animate-spin" />
-                  Posting...
-                </>
-              ) : (
-                <>
-                  <SendIcon className="size-4 mr-2" />
-                  Post
-                </>
-              )}
-            </Button>
-          </div>
-        </div>
-      </CardContent>
+        <Divider />
+
+        <HStack justify="between" align="center">
+          <Button
+            label="Photo"
+            variant="ghost"
+            size="sm"
+            isDisabled={isPosting}
+            icon={<Icon icon={PhotoIcon} size="sm" />}
+            onClick={() => setShowImageUpload((prev) => !prev)}
+          />
+          <Button
+            label={isPosting ? "Posting..." : "Post"}
+            variant="primary"
+            size="sm"
+            isLoading={isPosting}
+            isDisabled={(!content.trim() && !imageUrl) || isPosting}
+            icon={<Icon icon={PaperAirplaneIcon} size="sm" />}
+            onClick={handleSubmit}
+          />
+        </HStack>
+      </VStack>
     </Card>
   );
 }
+
 export default CreatePost;

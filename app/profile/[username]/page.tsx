@@ -12,9 +12,10 @@ import { getDbUserId } from "@/actions/user.action";
 export async function generateMetadata({
   params,
 }: {
-  params: { username: string };
+  params: Promise<{ username: string }>;
 }) {
-  const user = await getProfileByUsername(params.username);
+  const { username } = await params;
+  const user = await getProfileByUsername(username);
   if (!user) return;
   return {
     title: `${user.username ?? user.name}`,
@@ -25,9 +26,10 @@ export async function generateMetadata({
 const ProfilePageServer = async ({
   params,
 }: {
-  params: { username: string };
+  params: Promise<{ username: string }>;
 }) => {
-  const user = await getProfileByUsername(params.username);
+  const { username } = await params;
+  const user = await getProfileByUsername(username);
   const profCurrentDbUID = await getDbUserId();
   if (!profCurrentDbUID) return "";
   if (!user) return notFound();
