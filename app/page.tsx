@@ -4,10 +4,10 @@ import Sidebar from "@/components/layout/Sidebar";
 import CreatePost from "@/components/posts/CreatePost";
 import PostCard from "@/components/posts/PostCard";
 import WhoToFollow from "@/components/user/WhoToFollow";
-import { currentUser } from "@clerk/nextjs/server";
+import { getServerUser } from "@/lib/auth";
 
 export default async function Home() {
-  const user = await currentUser();
+  const user = await getServerUser();
   const posts = await getPosts();
   const dbUserId = await getDbUserId();
 

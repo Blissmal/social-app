@@ -22,7 +22,8 @@ import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
-import { SignInButton, useUser } from "@clerk/nextjs";
+import Link from "next/link";
+import { useSession } from "@/lib/auth-client";
 import { format } from "date-fns";
 import {
   CalendarIcon,
@@ -53,7 +54,8 @@ const ProfilePageClient = ({
   likedPosts,
   isFollowing: initialIsFollowing,
 }: ProfilePageClientProps) => {
-  const { user: currentUser } = useUser();
+  const { data: session } = useSession();
+  const currentUser = session?.user as ({ id: string; email: string; username?: string | null }) | undefined;
   const [showEditDialog, setShowEditDialog] = useState(false);
   const [isFollowing, setIsFollowing] = useState(initialIsFollowing);
   const [isUpdatingFollow, setIsUpdatingFollow] = useState(false);
@@ -92,8 +94,9 @@ const ProfilePageClient = ({
   };
 
   const isOwnProfile =
+    currentUser?.id === user.id ||
     currentUser?.username === user.username ||
-    currentUser?.emailAddresses[0].emailAddress.split("@")[0] === user.username;
+    currentUser?.email?.split("@")[0] === user.username;
 
   const formattedDate = format(new Date(user.createdAt), "MMMM yyyy");
   return (
@@ -144,9 +147,9 @@ const ProfilePageClient = ({
 
                 {/* "FOLLOW & EDIT PROFILE" BUTTONS */}
                 {!currentUser ? (
-                  <SignInButton mode="modal">
-                    <Button className="w-full mt-4">Follow</Button>
-                  </SignInButton>
+                  <Button className="w-full mt-4" asChild>
+                    <Link href="/sign-in">Follow</Link>
+                  </Button>
                 ) : isOwnProfile ? (
                   <Button
                     className="w-full mt-4"

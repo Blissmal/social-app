@@ -1,24 +1,7 @@
 import { NextResponse } from "next/server";
-import Pusher from "pusher";
 import { prisma } from "@/lib/prisma";
-import { auth } from "@clerk/nextjs/server";
-
-if (
-  !process.env.PUSHER_APP_ID ||
-  !process.env.PUSHER_KEY ||
-  !process.env.PUSHER_SECRET ||
-  !process.env.PUSHER_CLUSTER
-) {
-  throw new Error("Missing Pusher environment variables.");
-}
-
-const pusher = new Pusher({
-  appId: process.env.PUSHER_APP_ID,
-  key: process.env.PUSHER_KEY,
-  secret: process.env.PUSHER_SECRET,
-  cluster: process.env.PUSHER_CLUSTER,
-  useTLS: true,
-});
+import { getServerSession } from "@/lib/auth";
+import { pusherServer } from "@/lib/pusher";
 
 export async function POST(req: Request) {
   try {
@@ -42,14 +25,15 @@ export async function POST(req: Request) {
       );
     }
 
-    const { userId: clerkId } = await auth();
-    if (!clerkId) {
+    const session = await getServerSession();
+    const userId = session?.user?.id;
+    if (!userId) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
     const user = await prisma.user.findUnique({
-      where: { clerkId },
-      select: { id: true, clerkId: true, online: true },
+      where: { id: userId },
+      select: { id: true, online: true },
     });
 
     if (!user) {
@@ -62,14 +46,7 @@ export async function POST(req: Request) {
         data: { online: isOnline, lastSeen: new Date() },
       });
 
-      console.log(
-        `🔵 ${user.id} (Clerk: ${user.clerkId}) is now ${
-          isOnline ? "ONLINE" : "OFFLINE"
-        }`
-      );
-
-      await pusher.trigger("presence-chat", "user-status", {
-        clerkId: user.clerkId,
+      await pusherServer.trigger("presence-chat", "user-status", {
         userId: user.id,
         isOnline,
       });

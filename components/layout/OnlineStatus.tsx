@@ -1,11 +1,13 @@
 "use client";
 
 import { useEffect, useState, useRef } from "react";
-import { useAuth } from "@clerk/nextjs";
+import { useSession } from "@/lib/auth-client";
 import { debounce } from "lodash";
 
 const OnlineStatus = () => {
-  const { isLoaded, userId } = useAuth();
+  const { data: session, isPending } = useSession();
+  const isLoaded = !isPending;
+  const userId = session?.user?.id;
   const [isOnline, setIsOnline] = useState(true);
   const isMounted = useRef(true);
 

@@ -1,75 +1,27 @@
 "use server";
 
 import { prisma } from "@/lib/prisma";
-import { auth, currentUser } from "@clerk/nextjs/server";
+import { getServerSession, getServerUser } from "@/lib/auth";
 import { revalidatePath } from "next/cache";
 
 export const updateUserImage = async () => {
-  try {
-    const { userId } = await auth();
-    const user = await currentUser();
-    if (!user || !userId) return;
-    const dbUser = await prisma.user.findUnique({
-      where: {
-        clerkId: userId,
-      },
-      select: {
-        id: true,
-        image: true,
-      },
-    });
-    if (!dbUser) return;
-    if (dbUser.image === user.imageUrl) return;
-    await prisma.user.update({
-      where: {
-        id: dbUser.id,
-      },
-      data: {
-        image: user.imageUrl,
-      },
-    });
-    console.log("User image updated");
-    revalidatePath("/");
-    
-
-  } catch (error) {
-    console.log("Error updating user image: ", error);
-  }
+  // Better Auth stores user.image directly on the User table.
+  return;
 };
 
 export const syncUser = async () => {
   try {
-    const { userId } = await auth();
-    const user = await currentUser();
-    if (!user || !userId) return;
-
-    // check if user exists
-    const existingUser = await prisma.user.findUnique({
-      where: {
-        clerkId: userId,
-      },
-    });
-    if (existingUser) return existingUser;
-    const dbUser = await prisma.user.create({
-      data: {
-        clerkId: userId,
-        name: `${user.firstName || ""} ${user.lastName || ""}`,
-        username:
-          user.username ?? user.emailAddresses[0].emailAddress.split("@")[0],
-        image: user.imageUrl,
-        email: user.emailAddresses[0].emailAddress,
-      },
-    });
-    return dbUser;
+    return await getServerUser();
   } catch (error) {
     console.log("Error: ", error);
+    return null;
   }
 };
 
-export const getUserByClerdId = async (clerkId: string) => {
+export const getUserById = async (userId: string) => {
   return prisma.user.findUnique({
     where: {
-      clerkId,
+      id: userId,
     },
     include: {
       _count: {
@@ -79,14 +31,11 @@ export const getUserByClerdId = async (clerkId: string) => {
   });
 };
 
+export const getUserByClerdId = getUserById;
+
 export const getDbUserId = async () => {
-  const { userId: clerkId } = await auth();
-  if (!clerkId) return null;
-
-  const user = await getUserByClerdId(clerkId);
-
-  if (!user) throw new Error("User not found");
-  return user.id;
+  const session = await getServerSession();
+  return session?.user?.id ?? null;
 };
 
 export const getRandomUsers = async () => {

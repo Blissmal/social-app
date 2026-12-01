@@ -6,7 +6,7 @@ import {
   getPosts,
   toggleLike,
 } from "@/actions/post.action";
-import { SignInButton, useUser } from "@clerk/nextjs";
+import { useSession } from "@/lib/auth-client";
 import React, { useEffect, useRef, useState } from "react";
 import toast from "react-hot-toast";
 import Link from "next/link";
@@ -37,7 +37,8 @@ const PostCard = ({
   profCurrentDbUID?: string | null;
   dbUserId: string | null;
 }) => {
-  const { user } = useUser();
+  const { data: session } = useSession();
+  const user = session?.user;
   const [newComment, setNewComment] = useState("");
   const [isCommenting, setIsCommenting] = useState(false);
   const [isLiking, setIsLiking] = useState(false);
@@ -190,16 +191,17 @@ const PostCard = ({
                   <span>{optimisticLikes}</span>
                 </Button>
               ) : (
-                <SignInButton mode="modal">
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    className="text-muted-foreground gap-2"
-                  >
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="text-muted-foreground gap-2"
+                  asChild
+                >
+                  <Link href="/sign-in">
                     <HeartIcon className="size-5" />
                     <span>{optimisticLikes}</span>
-                  </Button>
-                </SignInButton>
+                  </Link>
+                </Button>
               )}
 
               <Button
@@ -252,7 +254,7 @@ const PostCard = ({
                 {user ? (
                   <div className="flex space-x-3">
                     <Avatar className="size-8 flex-shrink-0">
-                      <AvatarImage src={user?.imageUrl || "/avatar.png"} />
+                      <AvatarImage src={user?.image || "/avatar.png"} />
                     </Avatar>
                     <div className="flex-1">
                       <Textarea
@@ -282,12 +284,12 @@ const PostCard = ({
                   </div>
                 ) : (
                   <div className="flex justify-center p-4 border rounded-lg bg-muted/50">
-                    <SignInButton mode="modal">
-                      <Button variant="outline" className="gap-2">
+                    <Button variant="outline" className="gap-2" asChild>
+                      <Link href="/sign-in">
                         <LogInIcon className="size-4" />
                         Sign in to comment
-                      </Button>
-                    </SignInButton>
+                      </Link>
+                    </Button>
                   </div>
                 )}
               </div>

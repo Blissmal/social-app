@@ -1,6 +1,5 @@
 "use server"
 
-import { auth } from "@clerk/nextjs/server"
 import { prisma } from "@/lib/prisma"
 import { revalidatePath } from "next/cache"
 import { getDbUserId } from "./user.action";
@@ -149,8 +148,8 @@ export async function getProfileByUsername(username: string) {
 
   export async function updateProfile(formData: FormData) {
     try {
-      const { userId: clerkId } = await auth();
-      if (!clerkId) throw new Error("Unauthorized");
+      const userId = await getDbUserId();
+      if (!userId) throw new Error("Unauthorized");
   
       const name = formData.get("name") as string;
       const bio = formData.get("bio") as string;
@@ -158,7 +157,7 @@ export async function getProfileByUsername(username: string) {
       const website = formData.get("website") as string;
   
       const user = await prisma.user.update({
-        where: { clerkId },
+        where: { id: userId },
         data: {
           name,
           bio,

@@ -1,6 +1,6 @@
 "use client";
 
-import { useUser } from "@clerk/nextjs";
+import { useSession } from "@/lib/auth-client";
 import { useState } from "react";
 import { ImageIcon, Loader2Icon, SendIcon } from "lucide-react";
 import { createPost } from "@/actions/post.action";
@@ -12,7 +12,8 @@ import { Button } from "../ui/button";
 import ImageUpload from "../h-utils/ImageUpload";
 
 function CreatePost() {
-  const { user } = useUser();
+  const { data: session } = useSession();
+  const user = session?.user;
   const [content, setContent] = useState("");
   const [imageUrl, setImageUrl] = useState("");
   const [isPosting, setIsPosting] = useState(false);
@@ -46,7 +47,7 @@ function CreatePost() {
         <div className="space-y-4">
           <div className="flex space-x-4">
             <Avatar className="w-10 h-10">
-              <AvatarImage src={user?.imageUrl || "/avatar.png"} />
+              <AvatarImage src={user?.image || "/avatar.png"} />
             </Avatar>
             <Textarea
               placeholder="What's on your mind?"

@@ -1,22 +1,15 @@
-import { auth } from "@clerk/nextjs/server";
+import { getServerSession } from "@/lib/auth";
 import { NextResponse } from "next/server";
-import Pusher from "pusher";
-
-const pusher = new Pusher({
-  appId: process.env.PUSHER_APP_ID!,
-  key: process.env.NEXT_PUBLIC_PUSHER_KEY!,
-  secret: process.env.PUSHER_SECRET!,
-  cluster: process.env.NEXT_PUBLIC_PUSHER_CLUSTER!,
-  useTLS: true,
-});
+import { pusherServer } from "@/lib/pusher";
 
 export async function POST(req: Request) {
-  const { userId: clerkId } = await auth();
-  if (!clerkId) {
+  const session = await getServerSession();
+  const user = session?.user as ({ id: string; name?: string | null; image?: string | null; username?: string | null }) | undefined;
+  if (!user?.id) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const bodyText = await req.text(); // Read raw form-urlencoded body
+  const bodyText = await req.text();
   const params = new URLSearchParams(bodyText);
 
   const socketId = params.get("socket_id");
@@ -27,11 +20,15 @@ export async function POST(req: Request) {
   }
 
   const presenceData = {
-    user_id: clerkId,
-    user_info: {}, // optional — can add name/avatar here
+    user_id: user.id,
+    user_info: {
+      name: user.name ?? undefined,
+      username: user.username ?? undefined,
+      image: user.image ?? undefined,
+    },
   };
 
-  const authResponse = pusher.authenticate(socketId, channelName, presenceData);
+  const authResponse = pusherServer.authorizeChannel(socketId, channelName, presenceData);
 
   return NextResponse.json(authResponse);
 }

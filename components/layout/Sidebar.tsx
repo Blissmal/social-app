@@ -1,7 +1,6 @@
-import { currentUser } from '@clerk/nextjs/server'
+import { getServerUser } from '@/lib/auth'
 import React from 'react'
-import { SignInButton, SignUpButton } from '@clerk/nextjs'
-import { getUserByClerdId } from '@/actions/user.action'
+import { getUserById } from '@/actions/user.action'
 import Link from 'next/link'
 import { LinkIcon, MapPinIcon } from 'lucide-react'
 import { Card, CardContent, CardHeader, CardTitle } from '../ui/card'
@@ -10,10 +9,10 @@ import { Separator } from '../ui/separator'
 import { Button } from '../ui/button'
 
 export const Sidebar = async () => {
-    const authUser = await currentUser()
+    const authUser = await getServerUser()
     if (!authUser) return <UnAuthenticatedSidebar />;
 
-    const user = await getUserByClerdId(authUser.id)
+    const user = await getUserById(authUser.id)
     if (!user) return null;
   return (
     <div className='sticky top-20'>
@@ -89,16 +88,12 @@ const UnAuthenticatedSidebar = () => (
           <p className="text-center text-muted-foreground mb-4">
             Login to access your profile and connect with others.
           </p>
-          <SignInButton mode="modal">
-            <Button className="w-full" variant="outline">
-              Login
-            </Button>
-          </SignInButton>
-          <SignUpButton mode="modal">
-            <Button className="w-full mt-2" variant="default">
-              Sign Up
-            </Button>
-          </SignUpButton>
+          <Button className="w-full" variant="outline" asChild>
+            <Link href="/sign-in">Login</Link>
+          </Button>
+          <Button className="w-full mt-2" variant="default" asChild>
+            <Link href="/sign-up">Sign Up</Link>
+          </Button>
         </CardContent>
       </Card>
     </div>

@@ -19,16 +19,20 @@ import {
   SheetTrigger,
 } from "@/components/ui/sheet";
 import { useEffect, useState } from "react";
-import { useAuth, SignInButton, SignOutButton, useUser } from "@clerk/nextjs";
+import { useRouter } from "next/navigation";
+import { signOut, useSession } from "@/lib/auth-client";
 import { useTheme } from "next-themes";
 import Link from "next/link";
 import { getNotifications } from "@/actions/notification.action";
 
 function MobileNavbar() {
+  const router = useRouter();
   const [showMobileMenu, setShowMobileMenu] = useState(false);
-  const { isSignedIn } = useAuth();
+  const { data: session, isPending } = useSession();
+  const user = session?.user as ({ id: string; email: string; username?: string | null }) | undefined;
+  const isSignedIn = !!user;
+  const isLoaded = !isPending;
   const { theme, setTheme } = useTheme();
-  const { user, isLoaded } = useUser();
   const [unreadCount, setUnreadCount] = useState(0);
 
   useEffect(() => {
@@ -118,8 +122,7 @@ function MobileNavbar() {
                   >
                     <Link
                       href={`/profile/${
-                        user?.username ??
-                        user?.primaryEmailAddress?.emailAddress.split("@")[0]
+                        user?.username ?? user?.email.split("@")[0]
                       }`}
                       onClick={handleCloseMenu}
                     >
@@ -128,27 +131,26 @@ function MobileNavbar() {
                     </Link>
                   </Button>
                 )}
-                <SignOutButton>
-                  <Button
-                    variant="ghost"
-                    className="flex items-center gap-3 justify-start w-full"
-                    onClick={handleCloseMenu}
-                  >
-                    <LogOutIcon className="w-4 h-4" />
-                    Logout
-                  </Button>
-                </SignOutButton>
+                <Button
+                  variant="ghost"
+                  className="flex items-center gap-3 justify-start w-full"
+                  onClick={async () => {
+                    handleCloseMenu();
+                    await signOut();
+                    router.push("/sign-in");
+                    router.refresh();
+                  }}
+                >
+                  <LogOutIcon className="w-4 h-4" />
+                  Logout
+                </Button>
               </>
             ) : (
-              <SignInButton mode="modal">
-                <Button
-                  variant="default"
-                  className="w-full"
-                  onClick={handleCloseMenu}
-                >
+              <Button variant="default" className="w-full" asChild>
+                <Link href="/sign-in" onClick={handleCloseMenu}>
                   Sign In
-                </Button>
-              </SignInButton>
+                </Link>
+              </Button>
             )}
           </nav>
         </SheetContent>

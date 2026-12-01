@@ -1,16 +1,9 @@
 import Link from "next/link";
 import React from "react";
-import { currentUser } from "@clerk/nextjs/server";
-import { syncUser, updateUserImage } from "@/actions/user.action";
 import DesktopNavbar from "./DesktopNavbar";
 import MobileNavbar from "./MobileNavbar";
 
 const Navbar = async () => {
-  const user = await currentUser();
-  if (user) {
-    await syncUser();
-    await updateUserImage();
-  }
 
   return (
     <nav className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">

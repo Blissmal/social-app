@@ -1,25 +1,16 @@
 "use server";
 
 import { prisma } from "@/lib/prisma";
-import { auth, currentUser } from "@clerk/nextjs/server";
 import { revalidatePath } from "next/cache";
 import { getDbUserId } from "./user.action";
 
 export async function getUsersForSidebar() {
-  const { userId } = await auth();
-  if (!userId) throw new Error("Unauthorized");
-
-  // Fetch the database user ID from Clerk user ID
-  const dbUser = await prisma.user.findUnique({
-    where: { clerkId: userId },
-    select: { id: true },
-  });
-
-  if (!dbUser) throw new Error("User not found in database");
+  const dbUserId = await getDbUserId();
+  if (!dbUserId) throw new Error("Unauthorized");
 
   try {
     return await prisma.user.findMany({
-      where: { id: { not: dbUser.id } }, // Exclude the logged-in user
+      where: { id: { not: dbUserId } }, // Exclude the logged-in user
       select: {
         id: true,
         username: true,
@@ -35,15 +26,15 @@ export async function getUsersForSidebar() {
 }
 
 export async function getMessages(userToChatId: string) {
-  const user = await currentUser();
-  if (!user) throw new Error("Unauthorized");
+  const dbUserId = await getDbUserId();
+  if (!dbUserId) throw new Error("Unauthorized");
 
   try {
     const messages = await prisma.message.findMany({
       where: {
         OR: [
-          { senderId: user.id, receiverId: userToChatId },
-          { senderId: userToChatId, receiverId: user.id },
+          { senderId: dbUserId, receiverId: userToChatId },
+          { senderId: userToChatId, receiverId: dbUserId },
         ],
       },
       orderBy: { createdAt: "asc" },
@@ -171,11 +162,11 @@ export const getUserIdByUsername = async (username: string) => {
 };
 
 export async function getChatData(username: string, chatPath: string) {
-  const { userId } = await auth();
+  const userId = await getDbUserId();
   if (!userId) return { error: "unauthorized" };
 
-  const sender = await prisma.user.findFirst({
-    where: { clerkId: userId },
+  const sender = await prisma.user.findUnique({
+    where: { id: userId },
     select: { id: true, image: true, username: true },
   });
 
@@ -268,11 +259,11 @@ export const createGroupChat = async ({
   userIds: string[];
   description: string;
 }) => {
-  const { userId } = await auth();
+  const userId = await getDbUserId();
   if (!userId) return { error: "Unauthorized" };
 
-  const creator = await prisma.user.findFirst({
-    where: { clerkId: userId },
+  const creator = await prisma.user.findUnique({
+    where: { id: userId },
     select: { id: true },
   });
 
@@ -298,19 +289,12 @@ export const createGroupChat = async ({
 };
 
 export async function getUserGroups() {
-  const { userId } = await auth();
+  const userId = await getDbUserId();
   if (!userId) return { error: "Unauthorized" };
-
-  const user = await prisma.user.findFirst({
-    where: { clerkId: userId },
-    select: { id: true },
-  });
-
-  if (!user) return { error: "User not found" };
 
   const groups = await prisma.groupChat.findMany({
     where: {
-      members: { some: { userId: user.id } },
+      members: { some: { userId } },
     },
     include: {
       members: { include: { user: true } },
@@ -322,19 +306,12 @@ export async function getUserGroups() {
 }
 
 export async function sendGroupMessage(groupId: string, text: string) {
-  const { userId } = await auth();
+  const userId = await getDbUserId();
   if (!userId) return { error: "Unauthorized" };
-
-  const sender = await prisma.user.findFirst({
-    where: { clerkId: userId },
-    select: { id: true },
-  });
-
-  if (!sender) return { error: "User not found" };
 
   const message = await prisma.message.create({
     data: {
-      senderId: sender.id,
+      senderId: userId,
       groupId,
       text,
       status: "SENT",
@@ -355,15 +332,8 @@ export async function getGroupMessages(groupId: string) {
 }
 
 export async function markGroupMessagesRead(groupId: string) {
-  const { userId } = await auth();
+  const userId = await getDbUserId();
   if (!userId) return { error: "Unauthorized" };
-
-  const user = await prisma.user.findFirst({
-    where: { clerkId: userId },
-    select: { id: true },
-  });
-
-  if (!user) return { error: "User not found" };
 
   await prisma.message.updateMany({
     where: {
@@ -379,11 +349,11 @@ export async function markGroupMessagesRead(groupId: string) {
 }
 
 export async function addUsersToGroup(groupId: string, userIds: string[]) {
-  const { userId } = await auth();
+  const userId = await getDbUserId();
   if (!userId) return { error: "Unauthorized" };
 
   const creator = await prisma.groupChat.findFirst({
-    where: { id: groupId, creator: { clerkId: userId } },
+    where: { id: groupId, creatorId: userId },
     select: { id: true },
   });
 

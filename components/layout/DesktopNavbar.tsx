@@ -1,15 +1,19 @@
 "use client"
-import { BellIcon, HomeIcon, InfoIcon, MessageCircle, UserIcon } from "lucide-react";
+import { BellIcon, HomeIcon, LogOutIcon, MessageCircle, UserIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
-import { SignInButton, UserButton, useUser } from "@clerk/nextjs";
+import { useRouter } from "next/navigation";
+import { signOut, useSession } from "@/lib/auth-client";
 import { getNotifications } from "@/actions/notification.action";
 import { useEffect, useState } from "react";
 import toast from "react-hot-toast";
 import ModeToggle from "../user/ModeToggle";
 
 function DesktopNavbar() {
-  const { user, isLoaded } = useUser();
+  const router = useRouter();
+  const { data: session, isPending } = useSession();
+  const user = session?.user as (typeof session extends null ? never : { id: string; email: string; name?: string | null; username?: string | null }) | undefined;
+  const isLoaded = !isPending;
   const [unreadCount, setUnreadCount] = useState(0);
 
   useEffect(() => {
@@ -68,8 +72,7 @@ function DesktopNavbar() {
             <Button variant="ghost" className="flex items-center gap-2" asChild>
               <Link
                 href={`/profile/${
-                  user.username ??
-                  user.primaryEmailAddress?.emailAddress.split("@")[0]
+                  user.username ?? user.email.split("@")[0]
                 }`}
               >
                 <UserIcon className="w-4 h-4" />
@@ -84,12 +87,24 @@ function DesktopNavbar() {
               </Link>
             </Button>
 
-            <UserButton />
+            <Button
+              variant="ghost"
+              size="sm"
+              className="flex items-center gap-2"
+              onClick={async () => {
+                await signOut();
+                router.push("/sign-in");
+                router.refresh();
+              }}
+            >
+              <LogOutIcon className="w-4 h-4" />
+              <span className="hidden lg:inline">Sign Out</span>
+            </Button>
           </>
         ) : (
-          <SignInButton mode="modal">
-            <Button variant="default">Sign In</Button>
-          </SignInButton>
+          <Button variant="default" asChild>
+            <Link href="/sign-in">Sign In</Link>
+          </Button>
         )
       ) : (
         <span>Loading...</span>

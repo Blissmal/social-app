@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useCallback } from "react";
 import { getNotifications, markNotificationsAsRead } from "@/actions/notification.action";
-import { useAuth } from "@clerk/nextjs";
+import { useSession } from "@/lib/auth-client";
 import { NotificationsSkeleton } from "@/components/user/NotificationSkeleton";
 import { Avatar, AvatarImage } from "@/components/ui/avatar";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -38,7 +38,8 @@ const getNotificationIcon = (type: string, isGroupMessage: boolean) => {
 };
 
 const NotificationsPage = () => {
-  const { userId } = useAuth();
+  const { data: session } = useSession();
+  const userId = session?.user?.id ?? null;
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [isLoading, setIsLoading] = useState(true);
 
