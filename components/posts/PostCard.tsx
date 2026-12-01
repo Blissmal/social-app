@@ -8,22 +8,27 @@ import {
 } from "@/actions/post.action";
 import { useSession } from "@/lib/auth-client";
 import React, { useEffect, useRef, useState } from "react";
-import toast from "react-hot-toast";
 import Link from "next/link";
 import { formatDistanceToNow } from "date-fns";
 import {
   HeartIcon,
-  LogInIcon,
-  MessageCircleIcon,
-  SendIcon,
-} from "lucide-react";
+  ArrowRightEndOnRectangleIcon,
+  ChatBubbleOvalLeftIcon,
+  PaperAirplaneIcon,
+} from "@heroicons/react/24/outline";
+import { HeartIcon as HeartSolidIcon } from "@heroicons/react/24/solid";
 import { motion, useAnimation, useInView } from "framer-motion";
-import { Card, CardContent } from "../ui/card";
-import { Avatar, AvatarImage } from "../ui/avatar";
+import { Card } from "@astryxdesign/core/Card";
+import { Avatar } from "@astryxdesign/core/Avatar";
+import { Button } from "@astryxdesign/core/Button";
+import { TextArea } from "@astryxdesign/core/TextArea";
+import { Text } from "@astryxdesign/core/Text";
+import { Icon } from "@astryxdesign/core/Icon";
+import { Divider } from "@astryxdesign/core/Divider";
+import { VStack, HStack, StackItem } from "@astryxdesign/core/Layout";
+import { useToast } from "@astryxdesign/core/Toast";
 import { DeleteAlertDialog } from "./DeleteAlertDialog";
 import PostCardImageContainer from "./PostCardImageContainer";
-import { Button } from "../ui/button";
-import { Textarea } from "../ui/textarea";
 
 type Posts = Awaited<ReturnType<typeof getPosts>>;
 type Post = Posts[number];
@@ -37,6 +42,7 @@ const PostCard = ({
   profCurrentDbUID?: string | null;
   dbUserId: string | null;
 }) => {
+  const showToast = useToast();
   const { data: session } = useSession();
   const user = session?.user;
   const [newComment, setNewComment] = useState("");
@@ -56,22 +62,17 @@ const PostCard = ({
   const isInView = useInView(ref, { once: true });
 
   useEffect(() => {
-    if (isInView) {
-      controls.start("visible");
-    } else {
-      controls.start("hidden");
-    }
+    controls.start(isInView ? "visible" : "hidden");
   }, [isInView, controls]);
 
   const handleLike = async () => {
     if (isLiking) return;
-
     try {
       setIsLiking(true);
       setHasLiked((prev) => !prev);
       setOptimisticLikes((prev) => prev + (hasLiked ? -1 : 1));
       await toggleLike(post.id);
-    } catch (error) {
+    } catch {
       setOptimisticLikes(post._count.likes);
       setHasLiked(
         post.likes.some(
@@ -86,16 +87,15 @@ const PostCard = ({
 
   const handleAddComment = async () => {
     if (!newComment.trim() || isCommenting) return;
-
     try {
       setIsCommenting(true);
       const result = await createComment(post.id, newComment);
       if (result?.success) {
-        toast.success("Comment posted successfully");
+        showToast({ body: "Comment posted", uniqueID: "comment-ok" });
         setNewComment("");
       }
-    } catch (error) {
-      toast.error("Failed to add comment");
+    } catch {
+      showToast({ body: "Failed to add comment", uniqueID: "comment-err" });
     } finally {
       setIsCommenting(false);
     }
@@ -106,10 +106,13 @@ const PostCard = ({
     try {
       setIsDeleting(true);
       const result = await deletePost(post.id);
-      if (result.success) toast.success("Post deleted successfully");
-      else throw new Error(result.error);
-    } catch (error) {
-      toast.error("Failed to delete post");
+      if (result.success) {
+        showToast({ body: "Post deleted", uniqueID: "delete-ok" });
+      } else {
+        throw new Error(result.error);
+      }
+    } catch {
+      showToast({ body: "Failed to delete post", uniqueID: "delete-err" });
     } finally {
       setIsDeleting(false);
     }
@@ -119,42 +122,43 @@ const PostCard = ({
     <motion.div
       ref={ref}
       variants={{
-        hidden: { opacity: 0, y: 100 },
+        hidden: { opacity: 0, y: 60 },
         visible: { opacity: 1, y: 0 },
       }}
       initial="hidden"
       animate={controls}
-      transition={{ duration: 0.75 }}
+      transition={{ duration: 0.45 }}
     >
-      <Card className="overflow-hidden">
-        <CardContent className="p-4 sm:p-6">
-          <div className="space-y-4">
-            <div className="flex space-x-3 sm:space-x-4">
-              <Link href={`/profile/${post.author.username}`}>
-                <Avatar className="size-8 sm:w-10 sm:h-10">
-                  <AvatarImage src={post.author.image ?? "/avatar.png"} />
-                </Avatar>
-              </Link>
+      <Card variant="default" padding={5}>
+        <VStack gap={4}>
+          <HStack gap={3} align="start">
+            <Link href={`/profile/${post.author.username}`}>
+              <Avatar
+                name={post.author.name ?? post.author.username}
+                src={post.author.image ?? undefined}
+                size="md"
+              />
+            </Link>
 
-              <div className="flex-1 min-w-0">
-                <div className="flex items-start justify-between">
-                  <div className="flex flex-col sm:flex-row sm:items-center sm:space-x-2 truncate">
-                    <Link
-                      href={`/profile/${post.author.username}`}
-                      className="font-semibold truncate"
-                    >
-                      {post.author.name}
+            <StackItem size="fill">
+              <VStack gap={2}>
+                <HStack justify="between" align="start">
+                  <HStack gap={2} align="center" wrap="wrap">
+                    <Link href={`/profile/${post.author.username}`}>
+                      <Text weight="semibold" size="sm">
+                        {post.author.name ?? post.author.username}
+                      </Text>
                     </Link>
-                    <div className="flex items-center space-x-2 text-sm text-muted-foreground">
-                      <Link href={`/profile/${post.author.username}`}>
+                    <Link href={`/profile/${post.author.username}`}>
+                      <Text color="secondary" size="sm">
                         @{post.author.username}
-                      </Link>
-                      <span>•</span>
-                      <span>
-                        {formatDistanceToNow(new Date(post.createdAt))} ago
-                      </span>
-                    </div>
-                  </div>
+                      </Text>
+                    </Link>
+                    <Text color="secondary" size="sm">
+                      · {formatDistanceToNow(new Date(post.createdAt))} ago
+                    </Text>
+                  </HStack>
+
                   {(profCurrentDbUID ? profCurrentDbUID : dbUserId) ===
                     post.author.id && (
                     <DeleteAlertDialog
@@ -162,140 +166,126 @@ const PostCard = ({
                       onDelete={handleDeletePost}
                     />
                   )}
-                </div>
-                <p className="mt-2 text-sm text-foreground break-words">
-                  {post.content}
-                </p>
-              </div>
-            </div>
+                </HStack>
 
-            <PostCardImageContainer post={{ image: post.image }} />
+                {post.content && <Text size="sm">{post.content}</Text>}
+              </VStack>
+            </StackItem>
+          </HStack>
 
-            <div className="flex items-center pt-2 space-x-4">
-              {user ? (
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className={`text-muted-foreground gap-2 ${
-                    hasLiked
-                      ? "text-red-500 hover:text-red-600"
-                      : "hover:text-red-500"
-                  }`}
-                  onClick={handleLike}
-                >
-                  {hasLiked ? (
-                    <HeartIcon className="size-5 fill-current" />
-                  ) : (
-                    <HeartIcon className="size-5" />
-                  )}
-                  <span>{optimisticLikes}</span>
-                </Button>
-              ) : (
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className="text-muted-foreground gap-2"
-                  asChild
-                >
-                  <Link href="/sign-in">
-                    <HeartIcon className="size-5" />
-                    <span>{optimisticLikes}</span>
-                  </Link>
-                </Button>
-              )}
+          <PostCardImageContainer post={{ image: post.image }} />
 
+          <HStack gap={3} align="center">
+            {user ? (
               <Button
+                label={`${optimisticLikes}`}
                 variant="ghost"
                 size="sm"
-                className="text-muted-foreground gap-2 hover:text-blue-500"
-                onClick={() => setShowComments((prev) => !prev)}
-              >
-                <MessageCircleIcon
-                  className={`size-5 ${
-                    showComments ? "fill-blue-500 text-blue-500" : ""
-                  }`}
-                />
-                <span>{post.comments.length}</span>
-              </Button>
-            </div>
+                icon={
+                  <Icon
+                    icon={hasLiked ? HeartSolidIcon : HeartIcon}
+                    size="sm"
+                  />
+                }
+                onClick={handleLike}
+              />
+            ) : (
+              <Button
+                label={`${optimisticLikes}`}
+                href="/sign-in"
+                as={Link}
+                variant="ghost"
+                size="sm"
+                icon={<Icon icon={HeartIcon} size="sm" />}
+              />
+            )}
 
-            {showComments && (
-              <div className="space-y-4 pt-4 border-t">
-                <div className="space-y-4">
-                  {post.comments.map((comment) => (
-                    <div key={comment.id} className="flex space-x-3">
-                      <Avatar className="size-8 flex-shrink-0">
-                        <AvatarImage
-                          src={comment.author.image ?? "/avatar.png"}
-                        />
-                      </Avatar>
-                      <div className="flex-1 min-w-0">
-                        <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                          <span className="font-medium text-sm">
-                            {comment.author.name}
-                          </span>
-                          <span className="text-sm text-muted-foreground">
-                            @{comment.author.username}
-                          </span>
-                          <span className="text-sm text-muted-foreground">
-                            ·
-                          </span>
-                          <span className="text-sm text-muted-foreground">
-                            {formatDistanceToNow(new Date(comment.createdAt))}{" "}
-                            ago
-                          </span>
-                        </div>
-                        <p className="text-sm break-words">{comment.content}</p>
-                      </div>
-                    </div>
-                  ))}
-                </div>
+            <Button
+              label={`${post.comments.length}`}
+              variant="ghost"
+              size="sm"
+              icon={<Icon icon={ChatBubbleOvalLeftIcon} size="sm" />}
+              onClick={() => setShowComments((prev) => !prev)}
+            />
+          </HStack>
 
-                {user ? (
-                  <div className="flex space-x-3">
-                    <Avatar className="size-8 flex-shrink-0">
-                      <AvatarImage src={user?.image || "/avatar.png"} />
-                    </Avatar>
-                    <div className="flex-1">
-                      <Textarea
+          {showComments && (
+            <VStack gap={3}>
+              <Divider />
+              {post.comments.map((comment) => (
+                <HStack key={comment.id} gap={3} align="start">
+                  <Avatar
+                    name={comment.author.name ?? comment.author.username}
+                    src={comment.author.image ?? undefined}
+                    size="sm"
+                  />
+                  <StackItem size="fill">
+                    <VStack gap={1}>
+                      <HStack gap={2} align="center" wrap="wrap">
+                        <Text weight="semibold" size="sm">
+                          {comment.author.name ?? comment.author.username}
+                        </Text>
+                        <Text color="secondary" size="2xs">
+                          @{comment.author.username} ·{" "}
+                          {formatDistanceToNow(new Date(comment.createdAt))} ago
+                        </Text>
+                      </HStack>
+                      <Text size="sm">{comment.content}</Text>
+                    </VStack>
+                  </StackItem>
+                </HStack>
+              ))}
+
+              {user ? (
+                <HStack gap={3} align="start">
+                  <Avatar
+                    name={user.name ?? "User"}
+                    src={user.image ?? undefined}
+                    size="sm"
+                  />
+                  <StackItem size="fill">
+                    <VStack gap={2}>
+                      <TextArea
+                        label="Write a comment"
+                        isLabelHidden
                         placeholder="Write a comment..."
                         value={newComment}
-                        onChange={(e) => setNewComment(e.target.value)}
-                        className="min-h-[80px] resize-none"
+                        onChange={setNewComment}
+                        rows={2}
                       />
-                      <div className="flex justify-end mt-2">
+                      <HStack justify="end">
                         <Button
+                          label={isCommenting ? "Posting..." : "Comment"}
+                          variant="primary"
                           size="sm"
+                          isLoading={isCommenting}
+                          isDisabled={!newComment.trim() || isCommenting}
+                          icon={<Icon icon={PaperAirplaneIcon} size="sm" />}
                           onClick={handleAddComment}
-                          className="flex items-center gap-2"
-                          disabled={!newComment.trim() || isCommenting}
-                        >
-                          {isCommenting ? (
-                            "Posting..."
-                          ) : (
-                            <>
-                              <SendIcon className="size-4" />
-                              Comment
-                            </>
-                          )}
-                        </Button>
-                      </div>
-                    </div>
-                  </div>
-                ) : (
-                  <div className="flex justify-center p-4 border rounded-lg bg-muted/50">
-                    <Button variant="outline" className="gap-2" asChild>
-                      <Link href="/sign-in">
-                        <LogInIcon className="size-4" />
-                        Sign in to comment
-                      </Link>
-                    </Button>
-                  </div>
-                )}
-              </div>
-            )}
-          </div>
-        </CardContent>
+                        />
+                      </HStack>
+                    </VStack>
+                  </StackItem>
+                </HStack>
+              ) : (
+                <Card variant="muted" padding={3}>
+                  <HStack justify="center">
+                    <Button
+                      label="Sign in to comment"
+                      href="/sign-in"
+                      as={Link}
+                      variant="secondary"
+                      size="sm"
+                      icon={
+                        <Icon icon={ArrowRightEndOnRectangleIcon} size="sm" />
+                      }
+                    />
+                  </HStack>
+                </Card>
+              )}
+            </VStack>
+          )}
+        </VStack>
       </Card>
     </motion.div>
   );

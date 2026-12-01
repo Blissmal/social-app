@@ -1,43 +1,50 @@
 "use client";
 
 import { useEffect, useState, useCallback } from "react";
-import { getNotifications, markNotificationsAsRead } from "@/actions/notification.action";
+import {
+  getNotifications,
+  markNotificationsAsRead,
+} from "@/actions/notification.action";
 import { useSession } from "@/lib/auth-client";
 import { NotificationsSkeleton } from "@/components/user/NotificationSkeleton";
-import { Avatar, AvatarImage } from "@/components/ui/avatar";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { ScrollArea } from "@/components/ui/scroll-area";
+import { Card } from "@astryxdesign/core/Card";
+import { Avatar } from "@astryxdesign/core/Avatar";
+import { Badge } from "@astryxdesign/core/Badge";
+import { Divider } from "@astryxdesign/core/Divider";
+import { EmptyState } from "@astryxdesign/core/EmptyState";
+import { Icon } from "@astryxdesign/core/Icon";
+import { Heading, Text } from "@astryxdesign/core/Text";
+import { VStack, HStack, StackItem } from "@astryxdesign/core/Layout";
+import { useToast } from "@astryxdesign/core/Toast";
 import { formatDistanceToNow } from "date-fns";
-import { HeartIcon, MessageCircleIcon, UserPlusIcon } from "lucide-react";
-import toast from "react-hot-toast";
+import {
+  HeartIcon,
+  ChatBubbleOvalLeftIcon,
+  UserPlusIcon,
+  BellIcon,
+} from "@heroicons/react/24/outline";
 import { motion, AnimatePresence } from "framer-motion";
 import { useNotificationsPusher } from "@/hooks/useNotificationsPusher";
 
 type Notifications = Awaited<ReturnType<typeof getNotifications>>;
 type Notification = Notifications[number];
 
-const getNotificationIcon = (type: string, isGroupMessage: boolean) => {
-  if (type === "MESSAGE") {
-    return isGroupMessage ? (
-      <MessageCircleIcon className="size-4 text-purple-500" />
-    ) : (
-      <MessageCircleIcon className="size-4 text-blue-500" />
-    );
-  }
-
+const getNotificationIcon = (type: string) => {
   switch (type) {
     case "LIKE":
-      return <HeartIcon className="size-4 text-red-500" />;
+      return <Icon icon={HeartIcon} size="sm" />;
     case "COMMENT":
-      return <MessageCircleIcon className="size-4 text-blue-500" />;
+    case "MESSAGE":
+      return <Icon icon={ChatBubbleOvalLeftIcon} size="sm" />;
     case "FOLLOW":
-      return <UserPlusIcon className="size-4 text-green-500" />;
+      return <Icon icon={UserPlusIcon} size="sm" />;
     default:
-      return null;
+      return <Icon icon={BellIcon} size="sm" />;
   }
 };
 
 const NotificationsPage = () => {
+  const showToast = useToast();
   const { data: session } = useSession();
   const userId = session?.user?.id ?? null;
   const [notifications, setNotifications] = useState<Notification[]>([]);
@@ -53,14 +60,17 @@ const NotificationsPage = () => {
         const unreadIds = data.filter((n) => !n.read).map((n) => n.id);
         if (unreadIds.length > 0) await markNotificationsAsRead(unreadIds);
       } catch {
-        toast.error("Failed to fetch notifications");
+        showToast({
+          body: "Failed to fetch notifications",
+          uniqueID: "notif-err",
+        });
       } finally {
         setIsLoading(false);
       }
     };
 
     fetchNotifications();
-  }, []);
+  }, [showToast]);
 
   const handleNewNotification = useCallback((notification: Notification) => {
     setNotifications((prev) => {
@@ -73,90 +83,99 @@ const NotificationsPage = () => {
 
   if (isLoading) return <NotificationsSkeleton />;
 
+  const unreadCount = notifications.filter((n) => !n.read).length;
+
   return (
-    <div className="space-y-4">
-      <Card>
-        <CardHeader className="border-b">
-          <div className="flex items-center justify-between">
-            <CardTitle>Notifications</CardTitle>
-            <span className="text-sm text-muted-foreground">
-              {notifications.filter((n) => !n.read).length} unread
-            </span>
-          </div>
-        </CardHeader>
-        <CardContent className="p-0">
-          <ScrollArea className="h-[calc(100vh-12rem)]">
-            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.3 }}>
-              <AnimatePresence>
-                {notifications.length === 0 ? (
-                  <div className="p-4 text-center text-muted-foreground">No notifications yet</div>
-                ) : (
-                  notifications.map((notification, index) => {
-                    const isGroupMessage = Boolean(notification.message?.groupId);
-                    return (
-                      <motion.div
-                        key={notification.id}
-                        initial={{ opacity: 0, y: 20 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        exit={{ opacity: 0, y: -10 }}
-                        transition={{ duration: 0.3, delay: index * 0.05 }}
-                        className={`flex items-start gap-4 p-4 border-b hover:bg-muted/25 transition-colors ${
-                          !notification.read ? "bg-muted/50" : ""
-                        }`}
-                      >
-                        <Avatar className="mt-1">
-                          <AvatarImage src={notification.creator.image ?? "/avatar.png"} />
-                        </Avatar>
-                        <div className="flex-1 space-y-1">
-                          <div className="flex items-center gap-2">
-                            {getNotificationIcon(notification.type, isGroupMessage)}
-                            <span>
-                              <span className="font-medium">
-                                {notification.creator.name ?? notification.creator.username}
-                              </span>{" "}
-                              {isGroupMessage
-                                ? `sent a message in ${notification.message?.group?.name}`
-                                : notification.type === "FOLLOW"
-                                ? "started following you"
-                                : notification.type === "LIKE"
-                                ? "liked your post"
-                                : notification.type === "COMMENT"
-                                ? "commented on your post"
-                                : "sent you a message"}
-                            </span>
-                          </div>
-                          {notification.type === "MESSAGE" && notification.message && (
-                            <div className="pl-6 space-y-2">
-                              <div
-                                className={`text-sm text-muted-foreground rounded-md p-2 ${
-                                  isGroupMessage ? "bg-purple-200" : "bg-muted/30"
-                                } mt-2`}
-                              >
-                                <p>{notification.message.text}</p>
-                                {notification.message.image && (
-                                  <img
-                                    src={notification.message.image}
-                                    alt="Message content"
-                                    className="mt-2 rounded-md w-full max-w-[200px] h-auto object-cover"
-                                  />
-                                )}
-                              </div>
-                            </div>
-                          )}
-                          <p className="text-sm text-muted-foreground pl-6">
-                            {formatDistanceToNow(new Date(notification.createdAt), { addSuffix: true })}
-                          </p>
-                        </div>
-                      </motion.div>
-                    );
-                  })
-                )}
-              </AnimatePresence>
-            </motion.div>
-          </ScrollArea>
-        </CardContent>
-      </Card>
-    </div>
+    <Card variant="default" padding={5}>
+      <VStack gap={4}>
+        <HStack justify="between" align="center">
+          <Heading level={1}>Notifications</Heading>
+          <Badge variant="neutral" label={`${unreadCount} unread`} />
+        </HStack>
+
+        <Divider />
+
+        <AnimatePresence>
+          {notifications.length === 0 ? (
+            <EmptyState
+              title="No notifications yet"
+              description="Likes, comments, follows, and messages will appear here."
+              icon={<Icon icon={BellIcon} size="lg" />}
+              isCompact
+            />
+          ) : (
+            <VStack gap={3}>
+              {notifications.map((notification, index) => {
+                const isGroupMessage = Boolean(notification.message?.groupId);
+                return (
+                  <motion.div
+                    key={notification.id}
+                    initial={{ opacity: 0, y: 12 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -8 }}
+                    transition={{ duration: 0.25, delay: index * 0.03 }}
+                  >
+                    <Card
+                      variant={notification.read ? "transparent" : "muted"}
+                      padding={3}
+                    >
+                      <HStack gap={3} align="start">
+                        <Avatar
+                          name={
+                            notification.creator.name ??
+                            notification.creator.username
+                          }
+                          src={notification.creator.image ?? undefined}
+                          size="md"
+                        />
+                        <StackItem size="fill">
+                          <VStack gap={1}>
+                            <HStack gap={2} align="center" wrap="wrap">
+                              {getNotificationIcon(notification.type)}
+                              <Text weight="semibold" size="sm">
+                                {notification.creator.name ??
+                                  notification.creator.username}
+                              </Text>
+                              <Text size="sm" color="secondary">
+                                {isGroupMessage
+                                  ? `sent a message in ${notification.message?.group?.name}`
+                                  : notification.type === "FOLLOW"
+                                    ? "started following you"
+                                    : notification.type === "LIKE"
+                                      ? "liked your post"
+                                      : notification.type === "COMMENT"
+                                        ? "commented on your post"
+                                        : "sent you a message"}
+                              </Text>
+                            </HStack>
+
+                            {notification.type === "MESSAGE" &&
+                              notification.message && (
+                                <Card variant="default" padding={2}>
+                                  <Text size="sm" color="secondary">
+                                    {notification.message.text}
+                                  </Text>
+                                </Card>
+                              )}
+
+                            <Text color="secondary" size="2xs">
+                              {formatDistanceToNow(
+                                new Date(notification.createdAt),
+                                { addSuffix: true }
+                              )}
+                            </Text>
+                          </VStack>
+                        </StackItem>
+                      </HStack>
+                    </Card>
+                  </motion.div>
+                );
+              })}
+            </VStack>
+          )}
+        </AnimatePresence>
+      </VStack>
+    </Card>
   );
 };
 
