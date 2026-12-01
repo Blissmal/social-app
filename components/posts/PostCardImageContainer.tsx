@@ -64,7 +64,7 @@ const PostCardImageContainer = ({ post }: ImgElementProps) => {
           <img
             src={post.image}
             alt="Post content"
-            className="w-full h-auto object-cover cursor-pointer transition-transform hover:scale-105"
+            className="w-full max-h-[460px] object-cover cursor-pointer transition-transform hover:scale-105"
             onClick={() => setIsModalOpen(true)}
           />
 

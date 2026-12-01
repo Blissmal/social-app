@@ -1,20 +1,22 @@
 "use client";
-import * as React from "react";
-import { useTheme } from "next-themes";
-import { MoonIcon, Sun, SunIcon } from "lucide-react";
-import { Button } from "../ui/button";
+
+import { MoonIcon, SunIcon } from "@heroicons/react/24/outline";
+import { Button } from "@astryxdesign/core/Button";
+import { Icon } from "@astryxdesign/core/Icon";
+import { useAppThemeMode } from "@/components/providers/AstryxThemeProvider";
 
 export default function ModeToggle() {
-  const { theme, setTheme } = useTheme();
+  const { mode, toggleMode } = useAppThemeMode();
+  const isDark = mode === "dark";
+
   return (
     <Button
-      variant="outline"
-      size="icon"
-      onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
-    >
-      <SunIcon className="h-[1.2rem] w-[1.2rem] rotate-0 scale-100 transition-all dark:-rotate-90 dark:scale-0" />
-      <MoonIcon className="absolute h-[1.2rem] w-[1.2rem] rotate-90 scale-0 transition-all dark:rotate-0 dark:scale-100" />
-      <span className="sr-only">Toggle theme</span>
-    </Button>
+      label={isDark ? "Switch to light mode" : "Switch to dark mode"}
+      variant="ghost"
+      size="sm"
+      isIconOnly
+      icon={<Icon icon={isDark ? SunIcon : MoonIcon} size="sm" />}
+      onClick={toggleMode}
+    />
   );
 }

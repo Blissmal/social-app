@@ -4,8 +4,8 @@ import "@astryxdesign/core/reset.css";
 import "@astryxdesign/core/astryx.css";
 import "./globals.css";
 import { AstryxThemeProvider } from "@/components/providers/AstryxThemeProvider";
+import { AppShellWrapper } from "@/components/layout/AppShellWrapper";
 import { Toaster } from "react-hot-toast";
-import Navbar from "@/components/layout/Navbar";
 
 const geistSans = localFont({
   src: "./fonts/GeistVF.woff",
@@ -35,12 +35,7 @@ export default function RootLayout({
         className={`${geistSans.variable} ${geistMono.variable} antialiased`}
       >
         <AstryxThemeProvider>
-          <div className="min-h-screen">
-            <Navbar />
-            <main className="py-8">
-              <div className="max-w-7xl mx-auto px-2 md:px-4">{children}</div>
-            </main>
-          </div>
+          <AppShellWrapper>{children}</AppShellWrapper>
           <Toaster />
         </AstryxThemeProvider>
       </body>
