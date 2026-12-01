@@ -19,7 +19,7 @@ const OnlineStatus = () => {
         const res = await fetch("/api/socket", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ clerkId: userId, isOnline: status }),
+          body: JSON.stringify({ isOnline: status }),
         });
 
         if (!res.ok) {
@@ -45,7 +45,7 @@ const OnlineStatus = () => {
     const handleUnload = () => {
       debouncedUpdateStatus.cancel(); // Cancel any pending updates
 
-      const payload = JSON.stringify({ clerkId: userId, isOnline: false });
+      const payload = JSON.stringify({ isOnline: false });
 
       // Use navigator.sendBeacon if available
       if (navigator.sendBeacon) {
@@ -72,7 +72,7 @@ const OnlineStatus = () => {
     };
   }, [isLoaded, userId]);
 
-  return <span className="hidden" />;
+  return null;
 };
 
 export default OnlineStatus;

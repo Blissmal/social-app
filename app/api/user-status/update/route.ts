@@ -1,24 +1,21 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import Pusher from "pusher";
-
-const pusher = new Pusher({
-  appId: process.env.PUSHER_APP_ID!,
-  key: process.env.PUSHER_KEY!,
-  secret: process.env.PUSHER_SECRET!,
-  cluster: process.env.PUSHER_CLUSTER!,
-  useTLS: true,
-});
+import { getServerSession } from "@/lib/auth";
+import { pusherServer } from "@/lib/pusher";
 
 export async function POST(req: Request) {
   try {
+    const session = await getServerSession();
+    if (!session?.user?.id) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
     const { username, online } = await req.json();
 
     if (typeof username !== "string" || typeof online !== "boolean") {
       return NextResponse.json({ error: "Invalid data" }, { status: 400 });
     }
 
-    // Update user online status and lastSeen
     await prisma.user.update({
       where: { username },
       data: {
@@ -27,8 +24,7 @@ export async function POST(req: Request) {
       },
     });
 
-    // Broadcast update on Pusher channel (public channel or presence channel)
-    await pusher.trigger("user-status", "status-updated", {
+    await pusherServer.trigger("user-status", "status-updated", {
       username,
       online,
       lastSeen: online ? null : new Date().toISOString(),
