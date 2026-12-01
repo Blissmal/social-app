@@ -1,8 +1,10 @@
 import { getPosts } from "@/actions/post.action";
+import { getActiveStories } from "@/actions/story.action";
 import { getDbUserId } from "@/actions/user.action";
 import Sidebar from "@/components/layout/Sidebar";
 import CreatePost from "@/components/posts/CreatePost";
 import PostCard from "@/components/posts/PostCard";
+import { StoriesBar } from "@/components/stories/StoriesBar";
 import WhoToFollow from "@/components/user/WhoToFollow";
 import { getServerUser } from "@/lib/auth";
 import { VStack, HStack } from "@astryxdesign/core/Layout";
@@ -12,9 +14,12 @@ import { Button } from "@astryxdesign/core/Button";
 import { EmptyState } from "@astryxdesign/core/EmptyState";
 
 export default async function Home() {
-  const user = await getServerUser();
-  const posts = await getPosts();
-  const dbUserId = await getDbUserId();
+  const [user, posts, dbUserId, storyGroups] = await Promise.all([
+    getServerUser(),
+    getPosts(),
+    getDbUserId(),
+    getActiveStories(),
+  ]);
 
   return (
     <div className="socially-feed-grid">
@@ -23,6 +28,8 @@ export default async function Home() {
       </div>
 
       <VStack gap={5}>
+        <StoriesBar initialGroups={storyGroups} />
+
         {user ? (
           <CreatePost />
         ) : (
@@ -31,7 +38,7 @@ export default async function Home() {
               <VStack gap={1}>
                 <Heading level={3}>Join the conversation</Heading>
                 <Text color="secondary" size="sm">
-                  Sign in or create an account to post, like, comment, and chat in real time.
+                  Sign in or create an account to post, like, comment, vote on polls, and chat.
                 </Text>
               </VStack>
               <HStack gap={2}>

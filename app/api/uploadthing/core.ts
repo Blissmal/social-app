@@ -4,29 +4,50 @@ import { getServerSession } from "@/lib/auth";
 const f = createUploadthing();
 
 export const ourFileRouter = {
-  // define routes for different upload types
   postImage: f({
     image: {
-      maxFileSize: "4MB",
+      maxFileSize: "8MB",
       maxFileCount: 1,
     },
   })
     .middleware(async () => {
-      // this code runs on your server before upload
       const session = await getServerSession();
       const userId = session?.user?.id;
       if (!userId) throw new Error("Unauthorized");
-
-      // whatever is returned here is accessible in onUploadComplete as `metadata`
       return { userId };
     })
-    .onUploadComplete(async ({ metadata, file }) => {
-      try {
-        return { fileUrl: file.ufsUrl };
-      } catch (error) {
-        console.error("Error in onUploadComplete:", error);
-        throw error;
-      }
+    .onUploadComplete(async ({ file }) => {
+      return { fileUrl: file.ufsUrl };
+    }),
+
+  postVideo: f({
+    video: {
+      maxFileSize: "32MB",
+      maxFileCount: 1,
+    },
+  })
+    .middleware(async () => {
+      const session = await getServerSession();
+      const userId = session?.user?.id;
+      if (!userId) throw new Error("Unauthorized");
+      return { userId };
+    })
+    .onUploadComplete(async ({ file }) => {
+      return { fileUrl: file.ufsUrl };
+    }),
+
+  storyMedia: f({
+    image: { maxFileSize: "8MB", maxFileCount: 1 },
+    video: { maxFileSize: "32MB", maxFileCount: 1 },
+  })
+    .middleware(async () => {
+      const session = await getServerSession();
+      const userId = session?.user?.id;
+      if (!userId) throw new Error("Unauthorized");
+      return { userId };
+    })
+    .onUploadComplete(async ({ file }) => {
+      return { fileUrl: file.ufsUrl };
     }),
 } satisfies FileRouter;
 
