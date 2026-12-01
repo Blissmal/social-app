@@ -110,14 +110,12 @@ const UnAuthenticatedSidebar = () => (
       <Button
         label="Login"
         href="/sign-in"
-        as={Link}
         variant="secondary"
         width="100%"
       />
       <Button
         label="Sign Up"
         href="/sign-up"
-        as={Link}
         variant="primary"
         width="100%"
       />
