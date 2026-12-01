@@ -14,8 +14,10 @@ export async function getProfileByUsername(username: string) {
           username: true,
           bio: true,
           image: true,
+          coverImage: true,
           location: true,
           website: true,
+          rules: true,
           createdAt: true,
           _count: {
             select: {
@@ -34,48 +36,88 @@ export async function getProfileByUsername(username: string) {
     }
   }
 
+  const PROFILE_POST_INCLUDE = {
+    author: {
+      select: {
+        id: true,
+        name: true,
+        username: true,
+        image: true,
+      },
+    },
+    comments: {
+      where: { parentId: null },
+      include: {
+        author: {
+          select: {
+            id: true,
+            name: true,
+            username: true,
+            image: true,
+          },
+        },
+        likes: { select: { userId: true } },
+        replies: {
+          include: {
+            author: {
+              select: { id: true, name: true, username: true, image: true },
+            },
+            likes: { select: { userId: true } },
+            replies: {
+              include: {
+                author: {
+                  select: { id: true, name: true, username: true, image: true },
+                },
+                likes: { select: { userId: true } },
+              },
+              orderBy: { createdAt: "asc" as const },
+            },
+          },
+          orderBy: { createdAt: "asc" as const },
+        },
+      },
+      orderBy: {
+        createdAt: "asc" as const,
+      },
+    },
+    likes: {
+      select: {
+        userId: true,
+      },
+    },
+    bookmarks: {
+      select: {
+        userId: true,
+      },
+    },
+    poll: {
+      include: {
+        options: {
+          include: {
+            _count: { select: { votes: true } },
+          },
+        },
+        votes: {
+          select: { userId: true, optionId: true },
+        },
+      },
+    },
+    _count: {
+      select: {
+        likes: true,
+        comments: true,
+        bookmarks: true,
+      },
+    },
+  };
+
   export async function getUserPosts(userId: string) {
     try {
       const posts = await prisma.post.findMany({
         where: {
           authorId: userId,
         },
-        include: {
-          author: {
-            select: {
-              id: true,
-              name: true,
-              username: true,
-              image: true,
-            },
-          },
-          comments: {
-            include: {
-              author: {
-                select: {
-                  id: true,
-                  name: true,
-                  username: true,
-                  image: true,
-                },
-              },
-            },
-            orderBy: {
-              createdAt: "asc",
-            },
-          },
-          likes: {
-            select: {
-              userId: true,
-            },
-          },
-          _count: {
-            select: {
-              likes: true,
-              comments: true,
-            },
-          },
-        },
+        include: PROFILE_POST_INCLUDE,
         orderBy: {
           createdAt: "desc",
         },
@@ -98,42 +140,7 @@ export async function getProfileByUsername(username: string) {
             },
           },
         },
-        include: {
-          author: {
-            select: {
-              id: true,
-              name: true,
-              username: true,
-              image: true,
-            },
-          },
-          comments: {
-            include: {
-              author: {
-                select: {
-                  id: true,
-                  name: true,
-                  username: true,
-                  image: true,
-                },
-              },
-            },
-            orderBy: {
-              createdAt: "asc",
-            },
-          },
-          likes: {
-            select: {
-              userId: true,
-            },
-          },
-          _count: {
-            select: {
-              likes: true,
-              comments: true,
-            },
-          },
-        },
+        include: PROFILE_POST_INCLUDE,
         orderBy: {
           createdAt: "desc",
         },
