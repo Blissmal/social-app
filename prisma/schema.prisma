@@ -16,9 +16,12 @@ model User {
   name          String?
   bio           String?
   image         String?
-  location      String?
-  website       String?
-  createdAt     DateTime  @default(now())
+  location          String?
+  website           String?
+  coverImage        String?
+  usernameUpdatedAt DateTime?
+  rules             Json?
+  createdAt         DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
   online        Boolean   @default(false)
   lastSeen      DateTime  @default(now())
@@ -38,20 +41,31 @@ model User {
   receivedMessages       Message[] @relation("receivedMessages")
   groupMemberships       GroupMember[]
   groupsCreated          GroupChat[]
+  stories                Story[]
+  storyViews             StoryView[]
+  bookmarks              Bookmark[]
+  pollVotes              PollVote[]
+  commentLikes           CommentLike[]
 }
 
 model Post {
-  id        String    @id @default(cuid())
-  authorId  String
-  content   String?
-  image     String?
-  createdAt DateTime  @default(now())
-  updatedAt DateTime  @updatedAt
+  id          String    @id @default(cuid())
+  authorId    String
+  content     String?
+  image       String?
+  videoUrl    String?
+  mediaAspect String?
+  visibility  String    @default("PUBLIC")
+  tags        String[]  @default([])
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
 
   // Relations
-  author       User        @relation(fields: [authorId], references: [id], onDelete: Cascade)
-  comments     Comment[]
-  likes        Like[]
+  author        User           @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  comments      Comment[]
+  likes         Like[]
+  bookmarks     Bookmark[]
+  poll          Poll?
   notifications Notification[]
 }
 
@@ -60,14 +74,106 @@ model Comment {
   content   String
   authorId  String
   postId    String
-  createdAt DateTime @default(now())
+  parentId  String?
+  createdAt DateTime  @default(now())
 
   // Relations
-  author       User      @relation(fields: [authorId], references: [id], onDelete: Cascade)
-  post         Post      @relation(fields: [postId], references: [id], onDelete: Cascade)
+  author        User           @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  post          Post           @relation(fields: [postId], references: [id], onDelete: Cascade)
+  parent        Comment?       @relation("CommentReplies", fields: [parentId], references: [id], onDelete: Cascade)
+  replies       Comment[]      @relation("CommentReplies")
+  likes         CommentLike[]
   notifications Notification[]
 
   @@index([authorId, postId])
+  @@index([parentId])
+}
+
+model CommentLike {
+  id        String   @id @default(cuid())
+  commentId String
+  userId    String
+  createdAt DateTime @default(now())
+
+  comment Comment @relation(fields: [commentId], references: [id], onDelete: Cascade)
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([commentId, userId])
+}
+
+model Bookmark {
+  id        String   @id @default(cuid())
+  postId    String
+  userId    String
+  createdAt DateTime @default(now())
+
+  post Post @relation(fields: [postId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([postId, userId])
+}
+
+model Poll {
+  id        String       @id @default(cuid())
+  postId    String       @unique
+  question  String
+  expiresAt DateTime?
+  createdAt DateTime     @default(now())
+
+  post    Post         @relation(fields: [postId], references: [id], onDelete: Cascade)
+  options PollOption[]
+  votes   PollVote[]
+}
+
+model PollOption {
+  id     String     @id @default(cuid())
+  pollId String
+  text   String
+
+  poll  Poll       @relation(fields: [pollId], references: [id], onDelete: Cascade)
+  votes PollVote[]
+}
+
+model PollVote {
+  id        String   @id @default(cuid())
+  pollId    String
+  optionId  String
+  userId    String
+  createdAt DateTime @default(now())
+
+  poll   Poll       @relation(fields: [pollId], references: [id], onDelete: Cascade)
+  option PollOption @relation(fields: [optionId], references: [id], onDelete: Cascade)
+  user   User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([pollId, userId])
+}
+
+model Story {
+  id        String      @id @default(cuid())
+  userId    String
+  mediaUrl  String?
+  mediaType String      @default("IMAGE")
+  caption   String?
+  bgColor   String?
+  createdAt DateTime    @default(now())
+  expiresAt DateTime
+
+  user  User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  views StoryView[]
+
+  @@index([expiresAt])
+}
+
+model StoryView {
+  id       String   @id @default(cuid())
+  storyId  String
+  userId   String
+  viewedAt DateTime @default(now())
+
+  story Story @relation(fields: [storyId], references: [id], onDelete: Cascade)
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([storyId, userId])
 }
 
 model Like {
