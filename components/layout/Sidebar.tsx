@@ -7,7 +7,6 @@ import { Card } from "@astryxdesign/core/Card";
 import { Avatar } from "@astryxdesign/core/Avatar";
 import { Divider } from "@astryxdesign/core/Divider";
 import { Button } from "@astryxdesign/core/Button";
-import { Icon } from "@astryxdesign/core/Icon";
 import { VStack, HStack } from "@astryxdesign/core/Layout";
 import { Heading, Text } from "@astryxdesign/core/Text";
 
@@ -65,13 +64,13 @@ export const Sidebar = async () => {
 
         <VStack gap={2} style={{ width: "100%" }}>
           <HStack gap={2} align="center">
-            <Icon icon={MapPinIcon} size="sm" />
+            <MapPinIcon style={{ width: 16, height: 16, flexShrink: 0 }} />
             <Text color="secondary" size="sm">
               {user.location || "No location"}
             </Text>
           </HStack>
           <HStack gap={2} align="center">
-            <Icon icon={LinkIcon} size="sm" />
+            <LinkIcon style={{ width: 16, height: 16, flexShrink: 0 }} />
             {user.website ? (
               <a
                 href={
