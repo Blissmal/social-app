@@ -4,8 +4,10 @@ import { useEffect, useState, useCallback, useRef } from "react";
 import { AnimatePresence } from "framer-motion";
 import { useReply } from "@/hooks/useReply";
 import SwipeableMessage from "./SwipeableMessage";
-import { usePusher } from "@/hooks/usePusher";
 import { useChatPusher } from "@/hooks/useChatPusher";
+import { Divider } from "@astryxdesign/core/Divider";
+import { EmptyState } from "@astryxdesign/core/EmptyState";
+import { VStack } from "@astryxdesign/core/Layout";
 
 const getDateLabel = (date: Date): string => {
   const today = new Date();
@@ -29,6 +31,7 @@ export default function ChatMessages({
   groupId,
   userId,
 }: {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   initialMessages: any[];
   senderId: string;
   isGroupChat: boolean;
@@ -38,36 +41,36 @@ export default function ChatMessages({
   const [messages, setMessages] = useState(initialMessages);
   const { setReply } = useReply();
 
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const handleNewMessage = useCallback((message: any) => {
-  console.log("Received new message:", message);
-  setMessages((prev) => [...prev, message]);
-}, []);
+    setMessages((prev) => [...prev, message]);
+  }, []);
 
-const messagesEndRef = useRef<HTMLDivElement>(null);
+  const messagesEndRef = useRef<HTMLDivElement>(null);
 
-useEffect(() => {
-  messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
-}, [messages]);
-
-
-
+  useEffect(() => {
+    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+  }, [messages]);
 
   useChatPusher({
-  channelKey: isGroupChat
-    ? `presence-chat-group-${groupId}`
-    : `presence-chat-user-${userId}`,
-  onNewMessage: handleNewMessage,
-});
-
-console.log("ChatMessages mounted with channelKey:", isGroupChat
-  ? `presence-chat-group-${groupId}` : `presence-chat-user-${userId}`);
-
-
+    channelKey: isGroupChat
+      ? `presence-chat-group-${groupId}`
+      : `presence-chat-user-${userId}`,
+    onNewMessage: handleNewMessage,
+  });
 
   return (
-    <div className="flex-1 overflow-y-auto overflow-x-hidden p-4 space-y-4">
+    <VStack
+      gap={3}
+      padding={4}
+      style={{ flex: 1, overflowY: "auto", overflowX: "hidden" }}
+    >
       {messages.length === 0 ? (
-        <div className="text-center text-gray-500">No messages yet.</div>
+        <EmptyState
+          title="No messages yet"
+          description="Send a message below to start the conversation."
+          isCompact
+        />
       ) : (
         <AnimatePresence initial={false}>
           {messages.map((message, index) => {
@@ -81,18 +84,16 @@ console.log("ChatMessages mounted with channelKey:", isGroupChat
               !prevMessage || prevMessage.senderId !== message.senderId;
 
             const currentDate = new Date(message.createdAt);
-            const prevDate = prevMessage ? new Date(prevMessage.createdAt) : null;
+            const prevDate = prevMessage
+              ? new Date(prevMessage.createdAt)
+              : null;
             const showDateLabel =
-              !prevDate || currentDate.toDateString() !== prevDate.toDateString();
+              !prevDate ||
+              currentDate.toDateString() !== prevDate.toDateString();
 
             return (
-              <div key={message.id}>
-                {showDateLabel && (
-                  <div className="text-center text-xs text-gray-500 mb-2">
-                    {getDateLabel(currentDate)}
-                  </div>
-                )}
-
+              <VStack key={message.id} gap={2}>
+                {showDateLabel && <Divider label={getDateLabel(currentDate)} />}
                 <SwipeableMessage
                   message={message}
                   isSender={isSender}
@@ -100,12 +101,12 @@ console.log("ChatMessages mounted with channelKey:", isGroupChat
                   onReply={() => setReply(message)}
                   showAvatar={showAvatar}
                 />
-              </div>
+              </VStack>
             );
           })}
         </AnimatePresence>
       )}
       <div ref={messagesEndRef} />
-    </div>
+    </VStack>
   );
 }

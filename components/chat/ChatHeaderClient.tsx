@@ -1,9 +1,14 @@
-// components/ChatHeaderClient.tsx
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
-import { X } from "lucide-react";
 import Link from "next/link";
+import { XMarkIcon } from "@heroicons/react/24/outline";
+import { Avatar } from "@astryxdesign/core/Avatar";
+import { Badge } from "@astryxdesign/core/Badge";
+import { Button } from "@astryxdesign/core/Button";
+import { Icon } from "@astryxdesign/core/Icon";
+import { Toolbar } from "@astryxdesign/core/Toolbar";
+import { HStack, VStack } from "@astryxdesign/core/Layout";
+import { Text } from "@astryxdesign/core/Text";
 import { usePusher } from "@/hooks/usePusher";
 import { useTypingIndicator } from "@/hooks/useTypingIndicator";
 import { getChatId } from "@/utils/chat";
@@ -27,8 +32,12 @@ export default function ChatHeaderClient({
   currentUserId: string;
   currentUsername: string;
 }) {
-  const online = useOnlineUsers((state) => state.onlineUsers[userId] ?? initialOnline);
-  const lastSeen = useOnlineUsers((state) => state.lastSeenMap[userId] ?? initialLastSeen);
+  const online = useOnlineUsers(
+    (state) => state.onlineUsers[userId] ?? initialOnline
+  );
+  const lastSeen = useOnlineUsers(
+    (state) => state.lastSeenMap[userId] ?? initialLastSeen
+  );
   const lastSeenText = useLastSeenText(lastSeen, online);
 
   usePusher();
@@ -36,32 +45,42 @@ export default function ChatHeaderClient({
   const chatId = getChatId(currentUserId, userId);
   const { typingUser } = useTypingIndicator({ chatId, currentUsername });
 
-  console.log(typingUser, "Typing user in ChatHeaderClient");
-
   return (
-    <div className="p-2.5 border-b border-base-300">
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-3">
-          <div className="avatar">
-            <div className="w-10 h-10 rounded-full relative">
-              <img src={image || "/avatar.png"} alt={username} />
-            </div>
-          </div>
-          <div>
-            <h3 className="font-medium">{username}</h3>
-            <p className="text-sm text-base-content/70">
-              {typingUser
-                ? `${typingUser} is typing...`
-                : online
-                ? "Online"
-                : lastSeenText}
-            </p>
-          </div>
-        </div>
-        <Link href="/chats">
-          <X />
-        </Link>
-      </div>
-    </div>
+    <Toolbar
+      label="Chat header"
+      size="md"
+      dividers={["bottom"]}
+      startContent={
+        <HStack gap={3} align="center">
+          <Avatar name={username} src={image ?? undefined} size="md" />
+          <VStack gap={0}>
+            <HStack gap={2} align="center">
+              <Text weight="semibold">{username}</Text>
+              <Badge
+                variant={typingUser ? "info" : online ? "success" : "neutral"}
+                label={
+                  typingUser
+                    ? `${typingUser} is typing...`
+                    : online
+                      ? "Online"
+                      : lastSeenText
+                }
+              />
+            </HStack>
+          </VStack>
+        </HStack>
+      }
+      endContent={
+        <Button
+          label="Close chat"
+          href="/chats"
+          as={Link}
+          variant="ghost"
+          size="sm"
+          isIconOnly
+          icon={<Icon icon={XMarkIcon} size="sm" />}
+        />
+      }
+    />
   );
 }

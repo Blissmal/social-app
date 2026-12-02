@@ -1,11 +1,21 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
-import Image from "next/image";
-import { GroupIcon, User } from "lucide-react";
-import { ScrollArea } from "../ui/scroll-area";
+import { usePathname } from "next/navigation";
+import {
+  UserIcon,
+  UserGroupIcon,
+  MagnifyingGlassIcon,
+} from "@heroicons/react/24/outline";
+import { Avatar } from "@astryxdesign/core/Avatar";
+import { Badge } from "@astryxdesign/core/Badge";
+import { Divider } from "@astryxdesign/core/Divider";
+import { Icon } from "@astryxdesign/core/Icon";
+import { TextInput } from "@astryxdesign/core/TextInput";
+import { Text } from "@astryxdesign/core/Text";
+import { VStack, HStack, StackItem } from "@astryxdesign/core/Layout";
 import CreateGroupModal from "./CreateGroupModal";
-
 import { useOnlineUsers } from "@/store/onlineUsers";
 import { useTypingIndicatorsMap } from "@/hooks/useTypingIndicatorsMap";
 import { usePusher } from "@/hooks/usePusher";
@@ -31,7 +41,9 @@ export default function SidebarClient({
   username,
   currentUid,
 }: SidebarClientProps) {
-  
+  const pathname = usePathname();
+  const [search, setSearch] = useState("");
+
   const typingMap = useTypingIndicatorsMap({
     currentUserId: currentUid,
     currentUsername: username,
@@ -39,81 +51,137 @@ export default function SidebarClient({
   });
 
   usePusher();
-
   const onlineMap = useOnlineUsers((state) => state.onlineUsers);
 
+  const q = search.trim().toLowerCase();
+  const filteredUsers = q
+    ? initialUsers.filter((u) => u.username.toLowerCase().includes(q))
+    : initialUsers;
+  const filteredGroups = q
+    ? groups.filter((g) => g.name.toLowerCase().includes(q))
+    : groups;
+
   return (
-    <ScrollArea className="overflow-y-auto w-full py-3">
-      <div className="text-center flex space-x-4 text-zinc-500 py-4 px-2 lg:px-0">
-        <User />
-        <p className="block">User Chats</p>
-      </div>
+    <VStack
+      gap={3}
+      padding={3}
+      style={{
+        width: 280,
+        flexShrink: 0,
+        height: "100%",
+        overflowY: "auto",
+      }}
+    >
+      <TextInput
+        label="Search chats"
+        isLabelHidden
+        value={search}
+        onChange={setSearch}
+        placeholder="Search people or groups..."
+        size="sm"
+        startIcon={<Icon icon={MagnifyingGlassIcon} size="sm" />}
+        hasClear
+      />
 
-      {initialUsers.map((user) => {
-        const isOnline = onlineMap[user.id] ?? user.online; // fallback to initial prop
+      <HStack justify="between" align="center">
+        <HStack gap={2} align="center">
+          <Icon icon={UserIcon} size="sm" />
+          <Text weight="semibold" size="sm">
+            Direct Messages
+          </Text>
+        </HStack>
+        <Badge variant="neutral" label={filteredUsers.length} />
+      </HStack>
 
-        return (
-          <Link
-            key={user.id}
-            href={`/chats/${user.username}`}
-            className="w-full p-3 flex items-center gap-3 hover:bg-base-300 transition-colors"
-          >
-            <div className="relative mx-0">
-              <img
-                src={user.image || "/avatar.png"}
-                width={48}
-                height={48}
-                className="rounded-full"
-                alt="User avatar"
-              />
-              <span
-                className={`absolute bottom-0 right-0 size-3 ${
-                  isOnline ? "bg-green-500" : "bg-orange-500"
-                } rounded-full ring-2 ring-zinc-900`}
-              />
-            </div>
-            <div className="block text-left min-w-0">
-              <div className="font-medium truncate">{user.username}</div>
-              <div
-                className={`text-sm ${
-                  typingMap[user.id] ? "text-blue-500" : "text-zinc-400"
-                }`}
-              >
-                {typingMap[user.id]
-                  ? `${typingMap[user.id]} is typing...`
-                  : isOnline
-                  ? "Online"
-                  : "Offline"}
-              </div>
-            </div>
-          </Link>
-        );
-      })}
+      <VStack gap={1}>
+        {filteredUsers.map((user) => {
+          const isOnline = onlineMap[user.id] ?? user.online;
+          const isTyping = typingMap[user.id];
+          const href = `/chats/${user.username}`;
+          const isActive = pathname === href;
 
-      <div className="text-center flex justify-between items-center lg:pl-0 pl-2 pr-2 text-zinc-500 py-4">
-        <div className="flex space-x-4">
-          <GroupIcon />
-          <p className="block">Groups</p>
-        </div>
+          return (
+            <Link
+              key={user.id}
+              href={href}
+              style={{
+                display: "block",
+                padding: "8px 10px",
+                borderRadius: "var(--radius-md)",
+                background: isActive
+                  ? "var(--color-bg-muted, rgba(128,128,128,0.16))"
+                  : "transparent",
+              }}
+            >
+              <HStack gap={3} align="center">
+                <Avatar
+                  name={user.username}
+                  src={user.image ?? undefined}
+                  size="md"
+                />
+                <StackItem size="fill">
+                  <VStack gap={0}>
+                    <HStack justify="between" align="center" gap={2}>
+                      <Text weight="semibold" size="sm" maxLines={1}>
+                        @{user.username}
+                      </Text>
+                      <Badge
+                        variant={
+                          isTyping ? "info" : isOnline ? "success" : "neutral"
+                        }
+                        label={
+                          isTyping ? "typing" : isOnline ? "online" : "offline"
+                        }
+                      />
+                    </HStack>
+                  </VStack>
+                </StackItem>
+              </HStack>
+            </Link>
+          );
+        })}
+      </VStack>
+
+      <Divider />
+
+      <HStack justify="between" align="center">
+        <HStack gap={2} align="center">
+          <Icon icon={UserGroupIcon} size="sm" />
+          <Text weight="semibold" size="sm">
+            Groups
+          </Text>
+        </HStack>
         <CreateGroupModal users={initialUsers} />
-      </div>
+      </HStack>
 
-      {groups.map((group) => (
-        <Link
-          href={`/chats/${group.id}`}
-          key={group.id}
-          className="flex space-x-4 justify-start items-center rounded-md p-3 dark:hover:bg-gray-800 hover:bg-gray-100"
-        >
-          <Image
-            src="/group.png"
-            alt="group image"
-            width={32}
-            height={32}
-            className="rounded-full"
-          />
-          <p className="block">{group.name}</p>
-        </Link>
-      ))}
-    </ScrollArea>
+      <VStack gap={1}>
+        {filteredGroups.map((group) => {
+          const href = `/chats/${group.id}`;
+          const isActive = pathname === href;
+
+          return (
+            <Link
+              key={group.id}
+              href={href}
+              style={{
+                display: "block",
+                padding: "8px 10px",
+                borderRadius: "var(--radius-md)",
+                background: isActive
+                  ? "var(--color-bg-muted, rgba(128,128,128,0.16))"
+                  : "transparent",
+              }}
+            >
+              <HStack gap={3} align="center">
+                <Avatar name={group.name} src="/group.png" size="sm" />
+                <Text weight="medium" size="sm" maxLines={1}>
+                  {group.name}
+                </Text>
+              </HStack>
+            </Link>
+          );
+        })}
+      </VStack>
+    </VStack>
   );
 }

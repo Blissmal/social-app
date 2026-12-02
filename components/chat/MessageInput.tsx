@@ -1,12 +1,19 @@
-// components/MessageInput.tsx
 "use client";
 
 import { useCallback, useRef, useState } from "react";
-import toast from "react-hot-toast";
-import { ImageIcon, Send, Loader2 } from "lucide-react";
+import { PhotoIcon, XMarkIcon } from "@heroicons/react/24/outline";
+import {
+  ChatComposer,
+  ChatComposerInput,
+} from "@astryxdesign/core/Chat";
+import { Button } from "@astryxdesign/core/Button";
+import { Card } from "@astryxdesign/core/Card";
+import { Icon } from "@astryxdesign/core/Icon";
+import { Text } from "@astryxdesign/core/Text";
+import { HStack, VStack } from "@astryxdesign/core/Layout";
+import { useToast } from "@astryxdesign/core/Toast";
 import ImageUpload from "../h-utils/ImageUpload";
 import { useReply } from "@/hooks/useReply";
-import { Button } from "../ui/button";
 import { getChatId } from "@/utils/chat";
 
 interface MessageInputProps {
@@ -24,6 +31,7 @@ const MessageInput = ({
   currentUserId,
   currentUsername,
 }: MessageInputProps) => {
+  const showToast = useToast();
   const [message, setMessage] = useState("");
   const [imageUrl, setImageUrl] = useState("");
   const [showImageUpload, setShowImageUpload] = useState(false);
@@ -33,10 +41,9 @@ const MessageInput = ({
 
   const emitTyping = useCallback(() => {
     if (typingTimeoutRef.current) return;
+    if (!groupId && !recId) return;
 
     const chatId = groupId || getChatId(currentUserId, recId!);
-
-    console.log("Emitting typing event for chat:", chatId, "by user:", currentUsername);
 
     fetch("/api/messages/typing", {
       method: "POST",
@@ -52,15 +59,18 @@ const MessageInput = ({
     }, 3000);
   }, [recId, groupId, currentUserId, currentUsername]);
 
-  const handleSendMessage = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!message.trim() && !imageUrl) return toast.error("Enter message");
+  const handleSendMessage = async (submittedValue: string) => {
+    const text = (submittedValue || message).trim();
+    if (!text && !imageUrl) {
+      showToast({ body: "Enter a message or attach an image", uniqueID: "msg-empty" });
+      return;
+    }
     setLoading(true);
     try {
       const body = {
         receiverId: recId,
         groupId,
-        text: message.trim() || undefined,
+        text: text || undefined,
         image: imageUrl || undefined,
         replyToId: replyTo?.id,
         chatPath,
@@ -71,102 +81,77 @@ const MessageInput = ({
         body: JSON.stringify(body),
       });
       const result = await res.json();
-      if (!res.ok || !result.success) toast.error(result.error);
-      else {
+      if (!res.ok || !result.success) {
+        showToast({ body: result.error || "Failed to send", uniqueID: "msg-err" });
+      } else {
         setMessage("");
         setImageUrl("");
         clearReply();
         setShowImageUpload(false);
       }
-      toast.success("Message sent successfully");
-    } catch (err) {
-      toast.error("Send error");
-      console.error(err);
+    } catch {
+      showToast({ body: "Network error sending message", uniqueID: "msg-net-err" });
     } finally {
       setLoading(false);
     }
   };
 
-  return (
-    <div className="p-4 w-full bg-white border-t border-gray-200">
-      <form onSubmit={handleSendMessage} className="flex items-center gap-2">
-        <div className="flex-1 flex flex-col gap-2">
-          {/* Reply preview */}
-          {replyTo && (
-            <div className="bg-blue-100 text-blue-800 px-4 py-2 rounded-t-md border-b border-blue-300 flex justify-between items-center text-sm">
-              <span>
-                Replying to: {replyTo.text || "[Image]"}
-              </span>
-              <button
-                type="button"
+  const drawerContent =
+    replyTo || showImageUpload ? (
+      <VStack gap={2} padding={2}>
+        {replyTo && (
+          <Card variant="muted" padding={2}>
+            <HStack justify="between" align="center" gap={2}>
+              <Text size="sm" color="secondary" maxLines={1}>
+                Replying to: {replyTo.text || "Image"}
+              </Text>
+              <Button
+                label="Cancel reply"
+                variant="ghost"
+                size="sm"
+                isIconOnly
+                icon={<Icon icon={XMarkIcon} size="sm" />}
                 onClick={clearReply}
-                className="text-red-600 hover:underline"
-                aria-label="Cancel reply"
-              >
-                ✕
-              </button>
-            </div>
-          )}
-
-          {/* Text input */}
-          <input
-            type="text"
-            placeholder="Type a message..."
-            className="w-full border border-gray-300 rounded-md px-4 py-2 focus:ring-2 focus:ring-emerald-500 outline-none text-sm sm:text-base"
-            value={message}
-            onChange={(e) => {
-              setMessage(e.target.value);
-              emitTyping();
-            }}
-            disabled={loading || (!recId && !groupId)}
-            aria-label="Message input"
-          />
-
-          {/* Image upload UI */}
-          {showImageUpload && (
-            <div className="border border-gray-300 rounded-md p-3">
-              <ImageUpload
-                endpoint="postImage"
-                value={imageUrl}
-                onChange={(url) => {
-                  setImageUrl(url || "");
-                  if (!url) setShowImageUpload(false);
-                }}
               />
-            </div>
-          )}
-        </div>
+            </HStack>
+          </Card>
+        )}
+        {showImageUpload && (
+          <Card variant="muted" padding={2}>
+            <ImageUpload
+              endpoint="postImage"
+              value={imageUrl}
+              onChange={(url) => setImageUrl(url)}
+            />
+          </Card>
+        )}
+      </VStack>
+    ) : undefined;
 
-        {/* Buttons */}
-        <div className="flex items-center gap-2">
+  return (
+    <div style={{ padding: 12 }}>
+      <ChatComposer
+        value={message}
+        onChange={(val) => {
+          setMessage(val);
+          emitTyping();
+        }}
+        onSubmit={handleSendMessage}
+        isDisabled={loading}
+        placeholder="Type a message..."
+        input={<ChatComposerInput />}
+        drawer={drawerContent}
+        headerActions={
           <Button
-            type="button"
+            label="Attach image"
             variant="ghost"
             size="sm"
-            className="text-gray-500 hover:text-emerald-600"
-            onClick={() => setShowImageUpload((v) => !v)}
-            aria-label="Toggle image upload"
-          >
-            <ImageIcon className="w-5 h-5" />
-            <span className="hidden md:inline ml-1">Photo</span>
-          </Button>
-
-          <button
-            type="submit"
-            disabled={
-              loading || (!recId && !groupId) || (!message.trim() && !imageUrl)
-            }
-            className="w-10 h-10 flex items-center justify-center rounded-full bg-emerald-600 text-white hover:bg-emerald-700 disabled:opacity-50 disabled:cursor-not-allowed transition"
-            aria-label="Send message"
-          >
-            {loading ? (
-              <Loader2 className="animate-spin w-5 h-5" />
-            ) : (
-              <Send className="w-5 h-5" />
-            )}
-          </button>
-        </div>
-      </form>
+            isIconOnly
+            icon={<Icon icon={PhotoIcon} size="sm" />}
+            onClick={() => setShowImageUpload((prev) => !prev)}
+          />
+        }
+      />
     </div>
   );
 };
